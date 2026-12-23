@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walk &amp; Map — map your space with your body, a rope and a stick</title>
+<style>
+:root{--bg:#f5f2ea;--card:#fff;--ink:#23241f;--soft:#6f6b60;--line:#e8e2d3;--green:#2f6b4f;--green2:#e8f1ec;--acc:#c8642b;--acc2:#fcefe6;--bad:#b23a3a;--r:16px;--nav:62px;--sh:0 1px 2px rgba(40,30,10,.05),0 6px 20px rgba(40,30,10,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+body{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom))}
+header{max-width:860px;margin:0 auto;padding:12px 16px 4px;display:flex;align-items:center;gap:10px}
+header h1{font-size:1.05rem;margin:0;font-weight:750;letter-spacing:.1px}
+header .sub{color:var(--soft);font-size:.8rem;line-height:1.3}
+.logo{width:32px;height:32px;flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:130px;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:.72rem;color:var(--soft);padding:2px 0;cursor:pointer}
+nav button i{font-style:normal;font-size:1.15rem;line-height:1;padding:4px 16px;border-radius:999px;filter:grayscale(1);opacity:.65;transition:.15s}
+nav button.on{color:var(--green);font-weight:700}
+nav button.on i{filter:none;opacity:1;background:var(--green2)}
+main{max-width:860px;margin:0 auto;padding:6px 14px 28px}
+.tab{display:none}.tab.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+h2{font-size:1.35rem;margin:.5em 0 .2em;letter-spacing:-.2px}
+h3{font-size:1.02rem;margin:0 0 .45em}
+p{margin:.4em 0}
+.lead{color:var(--soft);margin-bottom:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin:12px 0;box-shadow:var(--sh)}
+.hero{background:linear-gradient(160deg,#2f6b4f,#24563f);color:#fff}
+.hero h2{margin-top:0;font-size:1.4rem}
+.muted{color:var(--soft);font-size:.9rem}
+.small{font-size:.85rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--green);background:var(--green);color:#fff;border-radius:12px;padding:10px 16px;font:inherit;font-weight:650;cursor:pointer;min-height:46px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--green)}
+.btn.light{background:#fff;color:var(--green);border-color:#fff}
+.btn.outline-light{background:transparent;border-color:rgba(255,255,255,.7);color:#fff}
+.btn.warn{background:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:.88rem;font-weight:600}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.icon{width:40px;height:40px;border:none;background:var(--bg);border-radius:10px;font-size:1rem;cursor:pointer;flex:none;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:4px 0 12px 44px}
+.steps li:before{content:counter(s);position:absolute;left:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--acc2);color:var(--acc);font-weight:800;text-align:center;line-height:30px}
+details{background:var(--card);border-radius:var(--r);margin:10px 0;box-shadow:var(--sh);overflow:hidden}
+details>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;align-items:center;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:"";width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(-45deg);margin-left:auto;transition:.2s;flex:none}
+details[open]>summary:after{transform:rotate(45deg)}
+details>.in{padding:0 16px 16px}
+details.flat{box-shadow:none;background:var(--bg);margin:10px 0}
+details.flat>summary{padding:10px 12px;font-size:.92rem}
+details.flat>.in{padding:0 12px 12px}
+.emo{font-size:1.3rem;width:30px;text-align:center;flex:none}
+.need,.tip,.warnbox,.errbox,.okbox{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:.92rem}
+.need{background:var(--green2)}
+.tip{background:var(--acc2)}
+.warnbox{background:#fff3e3;color:#6b3a0b}
+.errbox{background:#fdeaea;color:#7a1f1f}
+.okbox{background:var(--green2)}
+svg.ill{display:block;width:100%;max-width:420px;height:auto;margin:8px auto;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:.82rem}
+label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+label .muted{font-weight:400}
+input[type=number],input[type=text],input[type=date],select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:46px;width:100%;transition:border-color .15s,box-shadow .15s}
+textarea{resize:vertical;min-height:70px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green2)}
+.iu{display:flex;gap:6px}.iu input{flex:1.3;min-width:0}.iu select{flex:1;min-width:0}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;border-radius:9px;padding:9px 6px;font:inherit;font-size:.9rem;cursor:pointer;min-height:42px;color:var(--ink)}
+.seg button.on{background:#fff;color:var(--green);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.out{font-size:1.1rem;font-weight:700;color:var(--green);margin:10px 0 4px}
+/* map */
+.maphead{display:flex;gap:8px;align-items:center;margin:6px 0 10px}
+.mapname{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:none;background:var(--card);box-shadow:var(--sh);border-radius:14px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;text-align:left;min-height:48px;color:var(--ink)}
+.mapname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapname:after{content:"";width:7px;height:7px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);margin:-4px 2px 0 auto;flex:none}
+#mapwrap{position:relative;height:min(58vh,640px);min-height:320px;border-radius:var(--r);overflow:hidden;background:#fbf8ef;box-shadow:var(--sh)}
+#cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.mtools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.1);overflow:hidden}
+.mtools button{width:42px;height:42px;border:none;border-bottom:1px solid var(--line);background:none;font-size:1.1rem;cursor:pointer;color:var(--ink)}
+.mtools button:last-child{border-bottom:none}
+.fab{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;background:rgba(255,255,255,.97);border-radius:999px;padding:5px;box-shadow:0 4px 20px rgba(0,0,0,.16)}
+.fab button{border:none;background:none;border-radius:999px;padding:10px 14px;font:inherit;font-weight:650;font-size:.9rem;cursor:pointer;color:var(--ink);white-space:nowrap}
+.fab button.pri{background:var(--green);color:#fff;padding:10px 18px}
+.fab button:disabled{opacity:.35;cursor:not-allowed}
+.banner{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(35,36,31,.92);color:#fff;border-radius:14px;padding:10px 14px;font-size:.9rem;display:none;align-items:center;gap:8px}
+.banner.on{display:flex}
+.next{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);margin:12px 0}
+.next .emo{font-size:1.6rem}
+.next small{display:block;color:var(--acc);font-weight:700;font-size:.75rem;letter-spacing:.4px;text-transform:uppercase}
+.prog{display:flex;gap:4px;margin:8px 0 2px}.prog span{flex:1;height:4px;border-radius:2px;background:var(--line)}.prog span.on{background:var(--green)}
+.ltabs{margin:16px 0 8px}
+.lrow{display:flex;gap:12px;align-items:center;width:100%;border:none;background:none;border-bottom:1px solid var(--line);padding:11px 2px;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
+.lrow:last-child{border-bottom:none}
+.lrow .ic{font-size:1.3rem;width:30px;text-align:center;flex:none}
+.lrow .chev{color:var(--soft);font-size:1.2rem}
+.note{display:block;font-size:.84rem;color:var(--soft);font-style:italic;margin-top:2px}
+.empty{color:var(--soft);text-align:center;padding:18px 8px;font-size:.92rem}
+.methods{display:grid;gap:8px}
+.method{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px;font:inherit;cursor:pointer;color:var(--ink);transition:border-color .15s}
+.method:hover{border-color:var(--green)}
+.method:disabled{opacity:.45;cursor:not-allowed}
+.method b{display:block;margin-bottom:2px}
+.badge{display:inline-block;background:var(--acc);color:#fff;font-size:.7rem;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;font-weight:700}
+.icons{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.icons::-webkit-scrollbar{display:none}
+.icons button{flex:none;width:44px;height:44px;font-size:1.3rem;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.icons button.on{border-color:var(--green);background:var(--green2)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:7px 12px;font:inherit;font-size:.88rem;cursor:pointer;display:flex;gap:6px;align-items:center;color:var(--ink)}
+.presets button.on{border-color:var(--green);background:var(--green2);font-weight:650}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.chip{background:var(--green2);border-radius:999px;padding:3px 10px;font-size:.85rem}
+.tag{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:7px;background:var(--ink);color:#fff;font-size:.74rem;font-weight:800;padding:0 6px}
+.pf label{cursor:pointer}
+.pf.act select{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+.pf.act .tag{background:var(--acc)}
+.pickhint{font-size:.76rem;color:var(--acc);font-weight:700;margin-left:auto}
+.slopebtn{background:none;border:none;color:var(--green);font:inherit;font-size:.85rem;font-weight:600;padding:8px 0 0;cursor:pointer}
+.slope{background:var(--bg);border-radius:12px;padding:2px 10px 8px;margin-top:8px}
+.slope label{margin-top:8px}
+.formhead{display:flex;align-items:center;gap:8px}
+.formhead h3{flex:1;margin:0}
+.actions{display:flex;gap:8px;margin-top:18px}
+.actions .btn:first-child{flex:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.92rem}
+.kv div:nth-child(odd){color:var(--soft)}
+.grade{font-weight:750}
+.savegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.savegrid button{flex-direction:column;gap:2px;min-height:70px;font-size:.86rem}
+.savegrid button span{font-size:1.35rem}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:.92rem;transition:.25s;z-index:99;max-width:90vw;text-align:center}
+#toast.show{transform:translateX(-50%);opacity:1}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(25,22,15,.45);display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+#modal .sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;animation:up .2s ease-out}
+#modal .sheet:before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:-8px auto 14px}
+@media(min-width:700px){#modal{align-items:center}#modal .sheet{border-radius:22px}#modal .sheet:before{display:none}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.mrow{display:flex;gap:6px;align-items:center;padding:6px;border-radius:12px;margin:4px 0}
+.mrow.on{background:var(--green2)}
+.mpick{border:none;background:none;text-align:left;font:inherit;cursor:pointer;padding:6px;color:var(--ink);display:flex;flex-direction:column}
+#printArea{display:none}
+@media print{
+ nav,.noprint{display:none!important}
+ body{padding:0}
+ body.printing>*:not(#printArea){display:none!important}
+ body.printing #printArea{display:block}
+ #printArea img{width:100%}
+ details>.in{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+ <svg class="logo" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#2f6b4f"/><path d="M9 28 L17 14 L23 22 L27 17 L32 28 Z" fill="#f7f2e6"/><circle cx="28" cy="11" r="3" fill="#c8642b"/></svg>
+ <div><h1>Walk &amp; Map</h1><div class="sub">Map your place with your body, a rope and a stick</div></div>
+</header>
+<nav id="tabs">
+ <button data-t="start" class="on"><i>📖</i>Learn</button>
+ <button data-t="tools"><i>🧰</i>Tools</button>
+ <button data-t="cal"><i>🧍</i>Calibrate</button>
+ <button data-t="map"><i>🗺️</i>Map</button>
+ <button data-t="help"><i>🧮</i>Helpers</button>
+</nav>
+<main>
+
+<!-- ================= START ================= -->
+<section class="tab on" id="t-start">
+ <div class="card hero">
+  <h2>You can map any place — no GPS, no tape measure.</h2>
+  <p>People mapped whole countries with ropes, sticks and their own steps. You will do the same for your home, garden or plot. This app turns your simple measurements into an accurate drawing, works fully offline, and keeps everything on this device.</p>
+  <div class="row" style="margin-top:14px"><button class="btn light" onclick="go('tools')">Let’s begin →</button><button class="btn outline-light" onclick="loadDemo()">See an example map</button></div>
+ </div>
+
+ <div class="card">
+  <h3>The one big idea</h3>
+  <p>Every new spot on your map is found by measuring it from spots you already know. Simplest way: pick two spots A and B. Measure how far the tree is from A, and how far from B. There is only one place where both distances are true — that’s where the tree goes.</p>
+  <svg class="ill" viewBox="0 0 360 190">
+   <circle cx="90" cy="150" r="118" fill="none" stroke="#2f6b4f" stroke-dasharray="5 5" opacity=".5"/>
+   <circle cx="270" cy="150" r="104" fill="none" stroke="#c8642b" stroke-dasharray="5 5" opacity=".6"/>
+   <line x1="90" y1="150" x2="270" y2="150" stroke="currentColor" stroke-width="3"/>
+   <line x1="90" y1="150" x2="190" y2="88" stroke="#2f6b4f" stroke-width="2"/>
+   <line x1="270" y1="150" x2="190" y2="88" stroke="#c8642b" stroke-width="2"/>
+   <circle cx="90" cy="150" r="7" fill="currentColor"/><circle cx="270" cy="150" r="7" fill="currentColor"/>
+   <text x="78" y="178" font-size="15" font-weight="700" fill="currentColor">A</text><text x="262" y="178" font-size="15" font-weight="700" fill="currentColor">B</text>
+   <text x="180" y="80" font-size="22">🌳</text>
+   <text x="104" y="110" font-size="12" fill="#2f6b4f">24 steps</text><text x="238" y="112" font-size="12" fill="#c8642b">20 steps</text>
+   <text x="140" y="168" font-size="12" fill="currentColor">baseline: 36 steps</text>
+  </svg>
+  <p class="muted">You’ll also learn ways to use angles (measured with your fist!) for things you can’t walk to.</p>
+ </div>
+
+ <div class="card">
+  <h3>Your path (about 2–3 hours for a house plot)</h3>
+  <ol class="steps">
+   <li><b>Walk around and sketch.</b> Draw a rough picture on paper. Write names of things you want on the map: gate, house corners, well, trees, fence.</li>
+   <li><b>Make 2–3 simple tools</b> from rope, sticks and stones (Tools tab). 20 minutes.</li>
+   <li><b>Measure yourself</b> — your step, your fist (the Calibrate tab). 15 minutes. This turns your body into a ruler.</li>
+   <li><b>Choose a Start point and a second point</b> you can see from it, across the middle of the area. This line is your “baseline”.</li>
+   <li><b>Measure everything from known points</b> and write it in a notebook. Then type it in (Map tab). The map draws itself.</li>
+   <li><b>Check your map</b> by measuring a few distances again. The app tells you how accurate you were.</li>
+  </ol>
+ </div>
+
+ <div class="card">
+  <h3>Golden rules</h3>
+  <ul>
+   <li>👣 <b>Walk normally</b> when counting steps — don’t stretch or shuffle. The same person walks for the whole map.</li>
+   <li>🔁 <b>Measure twice.</b> If the two counts differ a lot, do a third and use the middle one.</li>
+   <li>✍️ <b>Write it down right away.</b> Memory lies.</li>
+   <li>📏 <b>Long baseline, wide angles.</b> Shapes like thin slivers give poor results; fat triangles give good ones.</li>
+   <li>🪵 <b>Mark your points</b> with a stick, stone or chalk so you can come back to them.</li>
+   <li>✔️ <b>Check before you trust.</b> One extra measurement tells you if the map is right.</li>
+  </ul>
+ </div>
+
+ <details>
+  <summary><span class="emo">📓</span>Field notebook — copy this table on paper</summary>
+  <div class="in">
+   <p class="muted">Before typing into the app, record measurements outdoors like this:</p>
+   <table>
+    <tr><th>#</th><th>What</th><th>Method</th><th>From</th><th>Measure 1</th><th>Measure 2</th></tr>
+    <tr><td>1</td><td>Gate post</td><td>Start</td><td>—</td><td>—</td><td>—</td></tr>
+    <tr><td>2</td><td>House corner</td><td>Walk</td><td>1, facing N, straight</td><td>36 steps</td><td>—</td></tr>
+    <tr><td>3</td><td>Well</td><td>Two distances</td><td>1 &amp; 2</td><td>24 steps from 1</td><td>20 from 2, right side</td></tr>
+    <tr><td>4</td><td>Mango tree</td><td>Two angles</td><td>1 &amp; 2</td><td>2½ fists left</td><td>3 fists</td></tr>
+   </table>
+  </div>
+ </details>
+</section>
+
+<!-- ================= TOOLS ================= -->
+<section class="tab" id="t-tools">
+ <h2>Make your tools</h2>
+ <p class="muted">Everything here can be made from things lying around: rope, coir, old cloth strips, sticks, bamboo, stones, a sheet of paper or cardboard. You don’t need all of them — <b>start with ①, ② and ④.</b></p>
+
+ <details open>
+  <summary><span class="emo">🧍</span>① Your body is a ruler</summary>
+  <div class="in">
+   <svg class="ill" viewBox="0 0 360 170">
+    <circle cx="90" cy="30" r="12" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <line x1="90" y1="42" x2="90" y2="100" stroke="currentColor" stroke-width="2.5"/>
+    <line x1="20" y1="58" x2="160" y2="58" stroke="currentColor" stroke-width="2.5"/>
+    <line x1="90" y1="100" x2="70" y2="155" stroke="currentColor" stroke-width="2.5"/><line x1="90" y1="100" x2="112" y2="155" stroke="currentColor" stroke-width="2.5"/>
+    <line x1="20" y1="72" x2="160" y2="72" stroke="#c8642b" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/>
+    <text x="55" y="88" font-size="11" fill="#c8642b">arm span ≈ your height</text>
+    <line x1="70" y1="164" x2="112" y2="164" stroke="#2f6b4f" stroke-width="1.5"/><text x="122" y="167" font-size="11" fill="#2f6b4f">1 step</text>
+    <g transform="translate(220,20)">
+     <path d="M20 120 L20 60 Q20 50 28 50 L28 20 Q28 12 35 12 Q42 12 42 20 L42 50 L50 10 Q52 4 58 5 Q64 7 62 14 L56 52 L70 18 Q73 12 79 14 Q84 17 82 23 L70 58 L88 38 Q93 34 97 38 Q100 42 96 47 L70 90 L60 120 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="-2" y1="32" x2="104" y2="32" stroke="#c8642b" stroke-width="1.5" stroke-dasharray="3 3"/>
+     <text x="0" y="145" font-size="11" fill="currentColor">hand span ≈ 20 cm</text>
+     <text x="0" y="160" font-size="11" fill="currentColor">finger width ≈ 2 cm</text>
+    </g>
+    <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#c8642b"/></marker></defs>
+   </svg>
+   <table>
+    <tr><th>Body unit</th><th>How</th><th>Typical adult</th></tr>
+    <tr><td>Step</td><td>Each time a foot lands, count one.</td><td>≈ 0.4 × your height (65–75 cm)</td></tr>
+    <tr><td>Arm span</td><td>Arms stretched wide, fingertip to fingertip.</td><td>≈ your height</td></tr>
+    <tr><td>Cubit</td><td>Elbow to middle fingertip.</td><td>≈ 45 cm</td></tr>
+    <tr><td>Hand span</td><td>Thumb tip to little-finger tip, hand stretched.</td><td>≈ 20 cm</td></tr>
+    <tr><td>Foot</td><td>Walk heel-to-toe for short, exact distances.</td><td>≈ 25 cm</td></tr>
+   </table>
+   <div class="tip">💡 These are different for every person — that’s why you <b>measure yourself</b> in the Calibrate tab. For one map, always use the same person’s body.</div>
+   <div class="tip">🪨 <b>Counting long distances:</b> carry 10 small pebbles in your left pocket. Every 10 steps, move one pebble to the right pocket. You’ll never lose count.</div>
+  </div>
+ </details>
+
+ <details>
+  <summary><span class="emo">🪢</span>② Knotted measuring rope</summary>
+  <div class="in">
+   <div class="need"><b>You need:</b> 10 m of any rope that doesn’t stretch — coir rope, nylon, plastic sack threads twisted together, strips of old saree or cloth tied end-to-end.</div>
+   <svg class="ill" viewBox="0 0 360 70">
+    <path d="M10 40 Q50 34 90 40 T170 40 T250 40 T330 40 L350 40" fill="none" stroke="#8a6a3a" stroke-width="4"/>
+    <g fill="#c8642b"><circle cx="10" cy="40" r="7"/><circle cx="78" cy="39" r="6"/><circle cx="146" cy="41" r="6"/><circle cx="214" cy="39" r="6"/><circle cx="282" cy="41" r="6"/><circle cx="350" cy="40" r="7"/></g>
+    <text x="30" y="22" font-size="11" fill="currentColor">1 arm span</text><text x="100" y="22" font-size="11" fill="currentColor">2</text><text x="170" y="22" font-size="11" fill="currentColor">3</text><text x="238" y="22" font-size="11" fill="currentColor">4</text><text x="306" y="22" font-size="11" fill="currentColor">5</text>
+    <text x="150" y="65" font-size="11" fill="currentColor">tie a knot after every arm span</text>
+   </svg>
+   <ol>
+    <li>Tie a big knot at one end. Hold it at your left fingertips.</li>
+    <li>Stretch both arms out wide. Where the rope reaches your right fingertips, tie a knot.</li>
+    <li>Move along and repeat until you have <b>5 arm spans</b> (about 8 m). Cut the rest.</li>
+    <li>Optional: tie a small knot halfway between big knots, for half-spans.</li>
+   </ol>
+   <p><b>How to use:</b> Two people. One holds the end on a point, the other walks and pulls the rope tight and straight (not sagging). Count full ropes + knots.</p>
+   <div class="tip">🎯 Accuracy: very good (about 1–2 in 100). Better than steps. Use it for your baseline and important distances.</div>
+  </div>
+ </details>
+
+ <details>
+  <summary><span class="emo">📐</span>③ Right-angle rope (the 3-4-5 trick)</summary>
+  <div class="in">
+   <p>Builders in ancient Egypt and India made perfect square corners with just a rope.</p>
+   <svg class="ill" viewBox="0 0 300 220">
+    <polygon points="40,190 40,40 240,190" fill="#e3efe7" stroke="#2f6b4f" stroke-width="3"/>
+    <rect x="40" y="170" width="20" height="20" fill="none" stroke="#c8642b" stroke-width="2"/>
+    <g fill="#c8642b">
+     <circle cx="40" cy="40" r="6"/><circle cx="40" cy="90" r="4"/><circle cx="40" cy="140" r="4"/><circle cx="40" cy="190" r="7"/>
+     <circle cx="90" cy="190" r="4"/><circle cx="140" cy="190" r="4"/><circle cx="190" cy="190" r="4"/><circle cx="240" cy="190" r="7"/>
+     <circle cx="80" cy="70" r="4"/><circle cx="120" cy="100" r="4"/><circle cx="160" cy="130" r="4"/><circle cx="200" cy="160" r="4"/>
+    </g>
+    <text x="10" y="120" font-size="13" fill="currentColor">3</text><text x="135" y="212" font-size="13" fill="currentColor">4</text><text x="148" y="100" font-size="13" fill="currentColor">5</text>
+    <text x="48" y="35" font-size="11" fill="currentColor">knot 0 = knot 12</text><text x="246" y="186" font-size="11" fill="currentColor">knot 7</text><text x="50" y="165" font-size="11" fill="#c8642b">90°</text><text x="0" y="205" font-size="11" fill="currentColor">knot 3</text>
+   </svg>
+   <ol>
+    <li>Take a rope and tie <b>13 knots</b> evenly spaced, making <b>12 equal parts</b>. Use any equal length: one hand span, one cubit, or a stick as a guide.</li>
+    <li>Three people: one holds knot 0 and knot 12 together, one holds knot 3, one holds knot 7. Pull tight.</li>
+    <li>The corner at <b>knot 3</b> is an exact right angle (90°).</li>
+   </ol>
+   <p><b>Use it to:</b> measure “sideways” from a line at a true right angle, check if a wall corner is square, or test your fist (9 fists should fill this corner).</p>
+   <div class="tip">📄 <b>No rope?</b> Fold any paper in half, then fold the folded edge onto itself. The new corner is a perfect 90°. Even a torn piece of newspaper works.</div>
+  </div>
+ </details>
+
+ <details open>
+  <summary><span class="emo">☀️</span>④ Shadow stick — find true north</summary>
+  <div class="in">
+   <div class="need"><b>You need:</b> a straight stick about 1 m long, 2 pebbles, a sunny 20 minutes (best between 9 am and 3 pm).</div>
+   <svg class="ill" viewBox="0 0 360 180">
+    <circle cx="40" cy="30" r="16" fill="#f3c04a"/>
+    <line x1="180" y1="150" x2="180" y2="40" stroke="#8a6a3a" stroke-width="5"/>
+    <line x1="180" y1="150" x2="90" y2="120" stroke="#999" stroke-width="5" opacity=".5"/>
+    <line x1="180" y1="150" x2="140" y2="95" stroke="#999" stroke-width="5" opacity=".35"/>
+    <ellipse cx="90" cy="120" rx="8" ry="5" fill="#666"/><text x="66" y="112" font-size="12" fill="currentColor">1st</text>
+    <ellipse cx="140" cy="95" rx="8" ry="5" fill="#666"/><text x="128" y="86" font-size="12" fill="currentColor">2nd</text>
+    <line x1="60" y1="140" x2="175" y2="74" stroke="#c8642b" stroke-width="2.5" marker-end="url(#a2)"/>
+    <text x="40" y="160" font-size="13" font-weight="700" fill="#c8642b">W</text><text x="182" y="70" font-size="13" font-weight="700" fill="#c8642b">E</text>
+    <text x="230" y="60" font-size="12" fill="currentColor">Stand with 1st pebble</text><text x="230" y="76" font-size="12" fill="currentColor">on your LEFT and 2nd</text><text x="230" y="92" font-size="12" fill="currentColor">on your RIGHT →</text><text x="230" y="108" font-size="12" font-weight="700" fill="#2f6b4f">you face NORTH</text>
+    <defs><marker id="a2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#c8642b"/></marker></defs>
+   </svg>
+   <ol>
+    <li>Push the stick into flat ground so it stands straight up (check with the plumb line ⑤).</li>
+    <li>Put a pebble at the tip of the shadow.</li>
+    <li>Wait 15–20 minutes. The shadow moves. Put the second pebble at the new tip.</li>
+    <li>The line from 1st pebble to 2nd pebble points <b>West → East</b>. North is at right angles to it.</li>
+    <li>Mark north permanently: put two sticks in the ground in a north line near your Start point.</li>
+   </ol>
+   <div class="tip">🧭 <b>Don’t want to bother?</b> You can choose any direction as “map north” — e.g. “from the gate towards the house”. The map will be correct, just rotated. True north is nice for sharing.</div>
+   <div class="tip">🌅 The sun rises only <i>roughly</i> in the east (it can be off by more than 20° depending on the season). The pebble method is much better.</div>
+   <div class="tip">🌙 At night: the Pole Star sits almost exactly over north. In south India it is low, about a hand-span above the northern horizon.</div>
+  </div>
+ </details>
+
+ <details>
+  <summary><span class="emo">🪨</span>⑤ Plumb line &amp; sighting sticks — straight lines</summary>
+  <div class="in">
+   <svg class="ill" viewBox="0 0 360 150">
+    <line x1="40" y1="10" x2="40" y2="110" stroke="currentColor" stroke-width="1.5"/><ellipse cx="40" cy="118" rx="9" ry="8" fill="#777"/>
+    <text x="12" y="142" font-size="11" fill="currentColor">stone on string</text>
+    <g stroke="#8a6a3a" stroke-width="5"><line x1="130" y1="40" x2="130" y2="130"/><line x1="230" y1="40" x2="230" y2="130"/><line x1="330" y1="40" x2="330" y2="130"/></g>
+    <g fill="#c8642b"><rect x="132" y="40" width="16" height="10"/><rect x="232" y="40" width="16" height="10"/><rect x="332" y="40" width="16" height="10" fill="#2f6b4f"/></g>
+    <text x="100" y="35" font-size="18">👁️</text>
+    <line x1="112" y1="34" x2="340" y2="60" stroke="#c8642b" stroke-dasharray="4 4"/>
+    <text x="150" y="146" font-size="11" fill="currentColor">A          helper moves     B</text>
+   </svg>
+   <p><b>Plumb line:</b> tie a stone to a string. It always hangs straight down. Hold it beside a stick to make the stick stand straight.</p>
+   <p><b>Sighting sticks:</b> 3 straight sticks or bamboo, each with a cloth flag. Put one on point A and one on point B. Stand behind A and look along it. A helper holds the third stick in between and moves it left/right until it <b>hides B completely</b>. Now all three are on one straight line. Measure along this line.</p>
+   <div class="tip">Use this to walk truly straight when stepping a long distance — people drift sideways without a target.</div>
+  </div>
+ </details>
+
+ <details open>
+  <summary><span class="emo">✊</span>⑥ Angles with your hand</summary>
+  <div class="in">
+   <svg class="ill" viewBox="0 0 360 160">
+    <text x="8" y="92" font-size="26">👁️</text>
+    <line x1="40" y1="82" x2="300" y2="40" stroke="#2f6b4f" stroke-width="1.5"/><line x1="40" y1="82" x2="300" y2="124" stroke="#2f6b4f" stroke-width="1.5"/>
+    <path d="M90 74 A55 55 0 0 1 90 90" fill="none" stroke="#c8642b" stroke-width="2"/>
+    <text x="96" y="86" font-size="12" fill="#c8642b">≈10°</text>
+    <rect x="155" y="66" width="22" height="32" rx="6" fill="#e9c7a3" stroke="currentColor"/>
+    <line x1="40" y1="82" x2="155" y2="82" stroke="currentColor" stroke-dasharray="3 3"/>
+    <text x="70" y="140" font-size="12" fill="currentColor">arm fully straight, one eye closed</text>
+    <text x="240" y="86" font-size="12" fill="currentColor">fist</text>
+   </svg>
+   <table>
+    <tr><th>Hand at arm’s length</th><th>Angle (typical)</th></tr>
+    <tr><td>Little finger width</td><td>≈ 1–2°</td></tr>
+    <tr><td>Index finger width</td><td>≈ 2°</td></tr>
+    <tr><td>Three middle fingers</td><td>≈ 5°</td></tr>
+    <tr><td>Fist (across knuckles)</td><td><b>≈ 10°</b> — your main unit</td></tr>
+    <tr><td>Index-to-little-finger spread</td><td>≈ 15°</td></tr>
+    <tr><td>Thumb-to-little-finger spread</td><td>≈ 20–25°</td></tr>
+    <tr><td>Right angle (square corner)</td><td>= 90° ≈ 9 fists</td></tr>
+   </table>
+   <p><b>How to measure the angle between two things:</b> stand still, arm straight, close one eye. Put one side of your fist on the first thing. Put the other fist next to it, then move the first fist over, “walking” fists across until you reach the second thing. Count fists (half fists are fine).</p>
+   <div class="tip">📏 Measure your own fist in the Calibrate tab — it takes one minute: turn in a full circle counting fists.</div>
+  </div>
+ </details>
+
+ <details>
+  <summary><span class="emo">🕐</span>⑦ Folded-paper angle disk (more exact angles)</summary>
+  <div class="in">
+   <svg class="ill" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="85" fill="#fffdf7" stroke="currentColor" stroke-width="2"/>
+    <g stroke="#c8642b" stroke-width="1"><line x1="100" y1="15" x2="100" y2="185"/><line x1="15" y1="100" x2="185" y2="100"/><line x1="40" y1="40" x2="160" y2="160"/><line x1="160" y1="40" x2="40" y2="160"/></g>
+    <g font-size="12" fill="currentColor" text-anchor="middle"><text x="100" y="12">12</text><text x="192" y="104">3</text><text x="100" y="198">6</text><text x="8" y="104">9</text></g>
+    <line x1="100" y1="100" x2="100" y2="22" stroke="#2f6b4f" stroke-width="4"/><circle cx="100" cy="100" r="4" fill="#2f6b4f"/>
+   </svg>
+   <ol>
+    <li>Tie a string to a nail or charcoal. Hold one end fixed on cardboard or stiff paper and draw a circle. Cut it out.</li>
+    <li>Fold in half → 180°. Fold again → 90°. Again → 45°. Again → 22½°. Open it — the creases are your angle lines.</li>
+    <li>Want clock hours (30° each)? Fold the half-circle into three equal parts like folding a letter (adjust until the edges match). Each part is 60°; fold each in half for 30°.</li>
+    <li>Pin a thin straight stick at the centre as a pointer. Place the disk flat on a stone or post, point the “12” line at a known point, swing the stick to the object, and read the angle.</li>
+   </ol>
+  </div>
+ </details>
+
+ <details>
+  <summary><span class="emo">👍</span>⑧ Thumb-jump trick — guess far distances</summary>
+  <div class="in">
+   <svg class="ill" viewBox="0 0 360 150">
+    <circle cx="20" cy="66" r="5" fill="currentColor"/><circle cx="20" cy="86" r="5" fill="currentColor"/>
+    <rect x="70" y="70" width="6" height="12" fill="#e9c7a3" stroke="currentColor"/>
+    <line x1="20" y1="66" x2="330" y2="130" stroke="#2f6b4f"/><line x1="20" y1="86" x2="330" y2="20" stroke="#c8642b"/>
+    <line x1="330" y1="20" x2="330" y2="130" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="260" y="76" font-size="12" fill="currentColor">jump width</text>
+    <text x="30" y="140" font-size="11" fill="currentColor">distance ≈ jump width × 10</text>
+   </svg>
+   <ol>
+    <li>Hold your arm straight out, thumb up. Close your left eye and line your thumb up with the far object.</li>
+    <li>Now switch: open the left eye, close the right. Your thumb seems to “jump” sideways.</li>
+    <li>Guess how wide that jump is <b>at the object</b> (using things of known size: a door is about 1 m wide, a car about 4 m long, a person about 0.5 m wide).</li>
+    <li>Distance ≈ jump width × 10. Use the calculator in the Helpers tab.</li>
+   </ol>
+   <div class="tip">Accuracy is rough (about 1 in 10), but it’s great for things across a river or road you can’t walk to.</div>
+  </div>
+ </details>
+  <details>
+  <summary><span class="emo">⛰️</span>⑨ Measuring on a slope</summary>
+  <div class="in">
+   <p>A map shows ground as if seen from above, so it needs the <b>flat</b> distance. On a slope you walk further than the flat distance. The app can correct this if you tell it how steep the slope is.</p>
+   <svg class="ill" viewBox="0 0 360 170">
+    <path d="M10 160 L350 50 L350 170 L10 170 Z" fill="#e3efe7"/>
+    <line x1="10" y1="160" x2="350" y2="50" stroke="#2f6b4f" stroke-width="3"/>
+    <line x1="40" y1="118" x2="320" y2="118" stroke="currentColor" stroke-dasharray="5 4"/>
+    <line x1="40" y1="118" x2="300" y2="34" stroke="#c8642b" stroke-width="2"/>
+    <path d="M110 118 A70 70 0 0 0 106 97" fill="none" stroke="#c8642b" stroke-width="2.5"/>
+    <text x="114" y="110" font-size="12" fill="#c8642b">slope</text>
+    <text x="22" y="122" font-size="20">🧍</text><text x="290" y="40" font-size="20">🧍</text>
+    <text x="150" y="134" font-size="11" fill="currentColor">level line</text>
+    <text x="170" y="164" font-size="11" fill="#2f6b4f">ground</text>
+   </svg>
+   <ol>
+    <li>Ask a helper of about your height to stand at the other end, up or down the slope.</li>
+    <li>Find “level”: hold a clear plastic bottle, half full of water, on its side at eye level. Sight along the water surface — that is level.</li>
+    <li>Arm straight, put the bottom of your fist on the level line and count fists (or fingers) up or down to the helper’s eyes. That is the slope.</li>
+    <li>In the app, tap <b>“⛰ Ground slopes here?”</b> under the distance and type it in.</li>
+   </ol>
+   <table>
+    <tr><th>Slope</th><th>Flat distance is shorter by</th></tr>
+    <tr><td>½ fist (≈5°)</td><td>under 1% — you can ignore it</td></tr>
+    <tr><td>1 fist (≈10°)</td><td>≈ 2%</td></tr>
+    <tr><td>2 fists (≈20°)</td><td>≈ 6%</td></tr>
+    <tr><td>3 fists (≈30°)</td><td>≈ 13%</td></tr>
+   </table>
+  </div>
+ </details>
+ <div class="row"><button class="btn" onclick="go('cal')">Next: measure yourself →</button></div>
+</section>
+
+<!-- ================= CALIBRATE ================= -->
+<section class="tab" id="t-cal">
+ <h2>Measure yourself</h2>
+ <p class="muted">Turn your body into a reliable ruler. Everything you type here is saved automatically and used by the map.</p>
+
+ <div class="card">
+  <h3>👣 A. How many steps in your rope?</h3>
+  <p>Lay your knotted rope straight on the ground. Start a few steps before it, and walk normally along it, counting each footfall from one end to the other. Do it 3 times.</p>
+  <div class="grid2" id="runs"></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="addRun()">+ another walk</button></div>
+  <div id="runOut"></div>
+ </div>
+
+ <div class="card">
+  <h3>🪢 B. Your rope &amp; height</h3>
+  <label>How many arm spans long is your rope?</label>
+  <input type="number" inputmode="decimal" id="c_ropeSpans" data-c="ropeSpans">
+  <label>Your height in cm <span class="muted">(optional — only if you know it; this lets the map show metres and areas in cents)</span></label>
+  <input type="number" inputmode="decimal" id="c_heightCm" data-c="heightCm" placeholder="e.g. 165">
+  <div id="ropeOut"></div>
+ </div>
+
+ <div class="card">
+  <h3>✊ C. How big is your fist?</h3>
+  <p>Stand in an open place. Stretch one arm straight, make a fist, close one eye. Put your fist on a landmark, then “walk” fists sideways (fist over fist) while you turn your body, until you come all the way around to the landmark again. Count the fists.</p>
+  <div class="grid2">
+   <div><label>Fists in a full circle</label><input type="number" inputmode="decimal" id="c_fistCount" data-c="fistCount" placeholder="usually 32–40"></div>
+   <div><label>Finger widths across your fist</label><input type="number" inputmode="decimal" id="c_fingersPerFist" data-c="fingersPerFist" placeholder="usually 4"></div>
+  </div>
+  <div id="fistOut"></div>
+  <div class="tip">✔️ Test: stand in a room corner or at the 3-4-5 rope corner. The two walls should be about 90° apart = 9 fists for most people.</div>
+ </div>
+
+ <details>
+  <summary><span class="emo">👍</span>D. Your thumb-jump number (optional)</summary>
+  <div class="in">
+   <p>Take a thread. Hold one end at your cheek below your eye and stretch it to your thumb with your arm straight. Measure this thread in finger widths. Then measure the gap between the centres of your two eyes in finger widths (use a mirror).</p>
+   <div class="grid2">
+    <div><label>Eye to thumb (finger widths)</label><input type="number" inputmode="decimal" id="c_armF" data-c="armF" placeholder="e.g. 30"></div>
+    <div><label>Between eyes (finger widths)</label><input type="number" inputmode="decimal" id="c_eyeF" data-c="eyeF" placeholder="e.g. 3"></div>
+   </div>
+   <div id="jumpOut"></div>
+  </div>
+ </details>
+
+ <div class="card" id="calSummary"></div>
+ <div class="row"><button class="btn" onclick="go('map')">Next: build the map →</button></div>
+</section>
+
+<!-- ================= MAP ================= -->
+<section class="tab" id="t-map">
+ <div class="maphead noprint">
+  <button class="mapname" onclick="mapsSheet()"><span>🗺️</span><span id="mapName"></span></button>
+ </div>
+ <div id="mapwrap">
+  <canvas id="cv" aria-label="Map"></canvas>
+  <div class="mtools">
+   <button onclick="zoom(1.4)" title="Zoom in">＋</button>
+   <button onclick="zoom(1/1.4)" title="Zoom out">－</button>
+   <button onclick="fit()" title="Show whole map">⤢</button>
+  </div>
+  <div class="fab" id="fab">
+   <button class="pri" onclick="startAdd()">＋ Point</button>
+   <button id="fabShape" onclick="startDraw()">✏️ Shape</button>
+   <button id="fabCheck" onclick="startCheck()">✓ Check</button>
+  </div>
+  <div class="banner" id="banner"></div>
+ </div>
+ <div id="panel"></div>
+</section>
+
+<!-- ================= HELPERS ================= -->
+<section class="tab" id="t-help">
+ <h2>Helpers</h2>
+ <div class="card">
+  <h3>👍 Distance by thumb jump</h3>
+  <div class="grid2">
+   <div><label>Jump width at the object</label><div class="iu"><input type="number" inputmode="decimal" id="h_jw" placeholder="e.g. 4"><select id="h_jwu"></select></div></div>
+   <div><label>Your thumb-jump number</label><input type="number" inputmode="decimal" id="h_jr"></div>
+  </div>
+  <div class="out" id="h_jout">—</div>
+  <p class="muted small">Known sizes: door ≈ 1 m wide, 2 m tall · person ≈ 1.6 m tall · car ≈ 4 m long · autorickshaw ≈ 2.6 m long · one-storey house ≈ 3 m tall.</p>
+ </div>
+
+ <div class="card">
+  <h3>🌴 Height of a tree or building (shadow method)</h3>
+  <p class="muted">Stand a stick upright. Measure the stick, its shadow, and the tree’s shadow — all in the same unit (hand spans, feet, steps — anything) at the same time.</p>
+  <div class="grid2">
+   <div><label>Stick height</label><input type="number" inputmode="decimal" id="h_sh"></div>
+   <div><label>Stick’s shadow</label><input type="number" inputmode="decimal" id="h_ss"></div>
+   <div><label>Tree’s shadow</label><input type="number" inputmode="decimal" id="h_ts"></div>
+  </div>
+  <div class="out" id="h_tout">—</div>
+  <div class="tip">🪵 <b>No sun? Stick trick:</b> hold a stick upright at arm’s length so the part above your hand equals the distance from your eye to your hand. Walk back or forward until the stick top lines up with the treetop and your hand with its base. Now the tree’s height = your distance to the tree (count steps).</div>
+ </div>
+
+ <div class="card">
+  <h3>✊ Angle converter</h3>
+  <div class="iu"><input type="number" inputmode="decimal" id="h_av" placeholder="e.g. 3"><select id="h_au"></select></div>
+  <div class="out" id="h_aout">—</div>
+ </div>
+
+ <div class="card">
+  <h3>📏 Length converter</h3>
+  <div class="iu"><input type="number" inputmode="decimal" id="h_lv" placeholder="e.g. 40"><select id="h_lu"></select></div>
+  <div class="out" id="h_lout">—</div>
+  <p class="muted small" id="h_lnote"></p>
+ </div>
+
+ <div class="card">
+  <h3>💾 Your data</h3>
+  <p class="muted">Everything stays on this device, inside this browser. Make a backup file now and then (Map tab → Save &amp; share), especially before clearing browser data.</p>
+  <div id="storageNote"></div>
+ </div>
+</section>
+</main>
+<div id="toast"></div>
+<div id="modal"></div>
+<div id="printArea"></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+
+<script>
+'use strict';
+/* ---------- basics ---------- */
+const $=s=>document.querySelector(s);
+const DEG=Math.PI/180, KEY='walkmap.v1';
+const ICONS=['📍','🌳','🌴','🏠','🚪','💧','🪨','🌸','🚰','⚡','🐄','🪵','⭐'];
+const PRESETS={
+ building:{label:'Building / room',type:'area',stroke:'#7a4e2a',fill:'rgba(201,162,122,.55)',w:2},
+ wall:{label:'Wall',type:'line',stroke:'#555',w:4},
+ fence:{label:'Fence / hedge',type:'line',stroke:'#3b7a3b',w:3,dash:[8,5]},
+ boundary:{label:'Plot boundary',type:'area',stroke:'#b03030',fill:'rgba(176,48,48,.05)',w:2.5,dash:[12,6]},
+ path:{label:'Path / road',type:'line',stroke:'#c8642b',w:3,dash:[4,4]},
+ water:{label:'Pond / water',type:'area',stroke:'#2a6fa8',fill:'rgba(127,184,224,.6)',w:2},
+ garden:{label:'Garden / field',type:'area',stroke:'#4f8a3a',fill:'rgba(168,208,141,.5)',w:2}};
+const DUNITS={steps:'steps',spans:'arm spans',ropes:'ropes',m:'metres'};
+const AUNITS={fists:'fists',fingers:'fingers',deg:'degrees',clock:'clock hours'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=1)=>isFinite(n)?String(Number((+n).toFixed(d))):'—';
+const num=v=>(v===''||v==null)?NaN:+v;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+
+/* ---------- storage ---------- */
+function newMap(name){return{name,points:[],features:[],checks:[],nid:1}}
+function defStore(){return{calib:{ropeSpans:5,ropeRuns:['','',''],heightCm:'',fistCount:'',fingersPerFist:4,armF:'',eyeF:''},prefs:{dunit:'steps',aunit:'fists'},current:'m1',maps:{m1:newMap('My first map')}}}
+let S=null,storageOK=true;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){storageOK=false}
+if(!S||!S.maps||!S.maps[S.current]){S=defStore()}
+S.prefs=S.prefs||{dunit:'steps',aunit:'fists'};
+function save(noEdit){if(!noEdit)S.lastEdit=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}catch(e){storageOK=false}}
+const M=()=>S.maps[S.current];
+
+/* ---------- calibration ---------- */
+function cal(){
+ const c=S.calib;const runs=(c.ropeRuns||[]).map(num).filter(v=>v>0);
+ const spans=num(c.ropeSpans)>0?num(c.ropeSpans):5;
+ const h=num(c.heightCm)>0?num(c.heightCm)/100:null;
+ let spr=runs.length?runs.reduce((a,b)=>a+b,0)/runs.length:null;
+ const sprEst=!spr; if(!spr)spr=spans*2.4;
+ const stepM=h?(runs.length?h*spans/spr:0.41*h):null;
+ const fistDeg=num(c.fistCount)>0?360/num(c.fistCount):10;
+ const fpf=num(c.fingersPerFist)>0?num(c.fingersPerFist):4;
+ const ratio=(num(c.armF)>0&&num(c.eyeF)>0)?num(c.armF)/num(c.eyeF):10;
+ let spread=null;if(runs.length>1)spread=(Math.max(...runs)-Math.min(...runs))/spr*100;
+ return{spr,sprEst,spans,h,stepM,fistDeg,fingerDeg:fistDeg/fpf,ratio,spread,runs:runs.length,fistCal:num(c.fistCount)>0};
+}
+function toSteps(v,u){v=num(v);if(!isFinite(v))return NaN;const k=cal();
+ if(u==='spans')return v*k.spr/k.spans; if(u==='ropes')return v*k.spr; if(u==='m')return v/(k.stepM||0.7); return v;}
+function fromSteps(v,u){const k=cal();if(u==='spans')return v*k.spans/k.spr;if(u==='ropes')return v/k.spr;if(u==='m')return v*(k.stepM||0.7);return v}
+function toDeg(v,u){v=num(v);if(!isFinite(v))return NaN;const k=cal();if(u==='fists')return v*k.fistDeg;if(u==='fingers')return v*k.fingerDeg;if(u==='clock')return v*30;return v}
+function lenTxt(st){const k=cal();let t=fmt(st)+' steps';if(k.stepM)t+=' (≈ '+fmt(st*k.stepM)+' m)';return t}
+function areaTxt(a){const k=cal();if(!k.stepM)return fmt(a,0)+' square steps <span class="muted">(add your height in the Calibrate tab to see m² and cents)</span>';const m2=a*k.stepM*k.stepM;return '≈ '+fmt(m2,0)+' m² · '+fmt(m2/40.4686,2)+' cents · '+fmt(m2*10.7639,0)+' sq ft'}
+
+/* ---------- geometry ---------- */
+const brg=(a,b)=>Math.atan2(b.x-a.x,b.y-a.y)/DEG;
+const dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+const goB=(p,b,d)=>({x:p.x+d*Math.sin(b*DEG),y:p.y+d*Math.cos(b*DEG)});
+function turnDeg(m){if(m.turn==='S')return 0;if(m.aunit==='clock')return toDeg(m.amt,'clock');const a=toDeg(m.amt,m.aunit);return m.turn==='L'?-a:a}
+function hd(m,k){const d=toSteps(m[k],m.dunit);if(!m[k+'Son'])return d;const a=num(m[k+'S'])>0?toDeg(m[k+'S'],m.slu||'fists'):0;if(a>=75)throw'That slope is too steep to measure this way.';return d*Math.cos(a*DEG)}
+function solve(method,m,P){
+ const need=id=>{const q=P[id];if(!q)throw'Choose the known point(s) first.';return q};
+ if(method==='origin')return{x:0,y:0};
+ if(method==='walk'){
+  const A=need(m.from);let base=0;
+  if(m.face!=='N'){const R=need(m.face);if(m.face===m.from||dist(A,R)<1e-9)throw'The point you face must be a different point.';base=brg(A,R)}
+  const t=turnDeg(m);if(!isFinite(t))throw'Enter how much you turned.';
+  const d=hd(m,'dist');if(!(d>0))throw'Enter how far you walked.';
+  return goB(A,base+t,d);
+ }
+ const A=need(m.a),B=need(m.b);if(m.a===m.b)throw'Choose two different known points.';
+ const d=dist(A,B);if(d<1e-9)throw'These two points are in the same place.';
+ const ux=(B.x-A.x)/d,uy=(B.y-A.y)/d,s=m.side==='L'?1:-1;
+ if(method==='twodist'){
+  const ra=hd(m,'da'),rb=hd(m,'db');if(!(ra>0&&rb>0))throw'Enter both distances.';
+  let a=(ra*ra-rb*rb+d*d)/(2*d),h2=ra*ra-a*a,warn=null;
+  if(h2<0){const gap=Math.max(d-ra-rb,Math.abs(ra-rb)-d);warn='These two distances don’t meet (they miss by about '+fmt(gap)+' steps). The point is placed at the closest spot. Please re-measure.';h2=0}
+  const h=Math.sqrt(h2);
+  const r={x:A.x+a*ux+s*h*(-uy),y:A.y+a*uy+s*h*ux};
+  if(!warn&&h<0.12*d&&a>0&&a<d)warn='This point is almost on the line between your two points, so small errors can move it sideways. If possible, also check it from another point.';
+  if(warn)r.warn=warn;return r;
+ }
+ if(method==='offset'){
+  const al=hd(m,'along'),of=(m.off===''||m.off==null)?0:hd(m,'off');if(!isFinite(al))throw'Enter how far along the line you walked.';if(!isFinite(of))throw'Enter the sideways distance (0 if it is on the line).';
+  return{x:A.x+al*ux+s*of*(-uy),y:A.y+al*uy+s*of*ux};
+ }
+ if(method==='twoangle'){
+  const aA=toDeg(m.aa,m.aunit),aB=toDeg(m.ab,m.aunit);if(!isFinite(aA)||!isFinite(aB))throw'Enter both angles.';
+  if(aA+aB>=179)throw'The two angles add up to 180° or more, so the sight lines never meet. Check the angles.';
+  const bAB=brg(A,B),sg=m.side==='L'?-1:1,bA=bAB+sg*aA,bB=bAB+180-sg*aB;
+  const dA={x:Math.sin(bA*DEG),y:Math.cos(bA*DEG)},dB={x:Math.sin(bB*DEG),y:Math.cos(bB*DEG)};
+  const det=-dA.x*dB.y+dB.x*dA.y;if(Math.abs(det)<1e-6)throw'The two sight lines are parallel and never meet.';
+  const rx=B.x-A.x,ry=B.y-A.y,t=(-rx*dB.y+dB.x*ry)/det,u=(dA.x*ry-dA.y*rx)/det;
+  if(t<0||u<0)throw'The sight lines don’t meet on that side. Check left/right.';
+  const r={x:A.x+t*dA.x,y:A.y+t*dA.y};const cross=180-aA-aB;
+  if(cross<25)r.warn='The sight lines cross at a narrow angle ('+fmt(cross,0)+'°). Small errors move this point a lot. Try sighting from points further apart.';
+  return r;
+ }
+ throw'Unknown method';
+}
+function compute(map){const P={};for(const p of map.points){try{P[p.id]=solve(p.method,p.m,P)}catch(e){P[p.id]=null}}return P}
+function refs(p){const m=p.m;return p.method==='walk'?[m.from,m.face]:p.method==='origin'?[]:[m.a,m.b]}
+
+/* ---------- tabs ---------- */
+function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));window.scrollTo(0,0);if($('#modal').classList.contains('on'))closeSheet(null);if(t==='map'){sizeCanvas();if(!go.fitted){fit();go.fitted=true}renderPanel()}if(t==='cal')renderCal();if(t==='help')renderHelp()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+/* ---------- calibrate UI ---------- */
+function renderCal(){
+ const c=S.calib;
+ $('#runs').innerHTML=c.ropeRuns.map((v,i)=>`<div><label>Walk ${i+1}: steps along the rope</label><input type="number" inputmode="decimal" data-run="${i}" value="${esc(v)}" placeholder="e.g. 12"></div>`).join('');
+ ['ropeSpans','heightCm','fistCount','fingersPerFist','armF','eyeF'].forEach(k=>{const e=$('#c_'+k);if(document.activeElement!==e)e.value=c[k]??''});
+ calOut();
+}
+function addRun(){S.calib.ropeRuns.push('');save();renderCal()}
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.run!==undefined){S.calib.ropeRuns[+t.dataset.run]=t.value;save();calOut()}
+ else if(t.dataset.c){S.calib[t.dataset.c]=t.value;save();calOut()}
+});
+function calOut(){
+ const k=cal();
+ let r='';
+ if(k.runs){r=`<div class="out">Average: ${fmt(k.spr)} steps per rope</div>`;
+  if(k.spread!=null){r+=k.spread<5?`<div class="okbox">👍 Very consistent (counts differ by ${fmt(k.spread,0)}%). Your step is a good ruler.</div>`:k.spread<10?`<div class="warnbox">🙂 OK (counts differ by ${fmt(k.spread,0)}%). Try one more walk, relaxed and natural.</div>`:`<div class="errbox">⚠️ Counts differ by ${fmt(k.spread,0)}%. Walk more naturally, look ahead not at your feet, and try again.</div>`}
+ } else r='<p class="muted">Until you do this, the app assumes 1 arm span ≈ 2.4 steps (a rough guess).</p>';
+ $('#runOut').innerHTML=r;
+ $('#ropeOut').innerHTML=k.h?`<div class="okbox">Rope ≈ ${fmt(k.h*k.spans)} m · Your step ≈ ${fmt(k.stepM*100,0)} cm${k.runs?'':' (estimated from height — do the rope walks for a better number)'}</div>`:'<p class="muted">Without height the map is in steps. That is perfectly fine for a map — it just has no metres.</p>';
+ $('#fistOut').innerHTML=`<div class="out">1 fist ≈ ${fmt(k.fistDeg)}° · 1 finger ≈ ${fmt(k.fingerDeg)}°</div>`+(k.fistCal?'':'<p class="muted">Using the typical value until you measure.</p>');
+ $('#jumpOut').innerHTML=`<div class="out">Your thumb-jump number: × ${fmt(k.ratio)}</div>`;
+ $('#calSummary').innerHTML=`<h3>📋 Your body numbers</h3><div class="kv">
+  <div>Steps per rope</div><div>${fmt(k.spr)} ${k.sprEst?'<span class="muted">(guess)</span>':''}</div>
+  <div>Steps per arm span</div><div>${fmt(k.spr/k.spans,2)}</div>
+  <div>One step</div><div>${k.stepM?fmt(k.stepM*100,0)+' cm':'<span class="muted">unknown (needs height)</span>'}</div>
+  <div>One fist</div><div>${fmt(k.fistDeg)}° ${k.fistCal?'':'<span class="muted">(typical)</span>'}</div>
+  <div>One finger</div><div>${fmt(k.fingerDeg)}°</div>
+  <div>Thumb jump</div><div>× ${fmt(k.ratio)}</div></div>
+  <p class="muted small">If you change these later, maps update automatically, because the app keeps your original measurements (steps, fists…).</p>`;
+}
+
+/* ---------- helpers UI ---------- */
+function opts(o,sel){return Object.entries(o).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${v}</option>`).join('')}
+function renderHelp(){
+ if(!$('#h_jwu').options.length){$('#h_jwu').innerHTML=opts(DUNITS,'m');$('#h_au').innerHTML=opts(AUNITS,'fists');$('#h_lu').innerHTML=opts(DUNITS,'steps')}
+ if(!$('#h_jr').value)$('#h_jr').value=fmt(cal().ratio);
+ helpOut();
+ $('#storageNote').innerHTML=storageOK?'<div class="okbox">✅ Saving on this device works.</div>':'<div class="errbox">⚠️ This browser is not allowing saving. Use “Backup file” often or open this file in Chrome/Firefox.</div>';
+}
+function helpOut(){
+ const jw=num($('#h_jw').value),jr=num($('#h_jr').value),u=$('#h_jwu').value;
+ if(jw>0&&jr>0){const d=jw*jr;$('#h_jout').textContent='Distance ≈ '+fmt(d)+' '+DUNITS[u]+(u!=='steps'?' ≈ '+fmt(toSteps(d,u),0)+' steps':'')}else $('#h_jout').textContent='—';
+ const sh=num($('#h_sh').value),ss=num($('#h_ss').value),ts=num($('#h_ts').value);
+ $('#h_tout').textContent=(sh>0&&ss>0&&ts>0)?'Height ≈ '+fmt(sh/ss*ts)+' (same unit you used)':'—';
+ const av=num($('#h_av').value),au=$('#h_au').value;
+ if(isFinite(av)){const dg=toDeg(av,au),k=cal();$('#h_aout').textContent=`${fmt(dg)}° = ${fmt(dg/k.fistDeg)} fists = ${fmt(dg/k.fingerDeg)} fingers = ${fmt(dg/30)} clock hours`}else $('#h_aout').textContent='—';
+ const lv=num($('#h_lv').value),lu=$('#h_lu').value;
+ if(isFinite(lv)){const st=toSteps(lv,lu);$('#h_lout').textContent=Object.keys(DUNITS).map(k=>fmt(fromSteps(st,k))+' '+DUNITS[k]).join(' = ')}else $('#h_lout').textContent='—';
+ const k=cal();$('#h_lnote').textContent=k.stepM?'':'Metres use a rough guess (1 step ≈ 0.7 m) until you enter your height in the Calibrate tab.';
+}
+['h_jw','h_jr','h_jwu','h_sh','h_ss','h_ts','h_av','h_au','h_lv','h_lu'].forEach(id=>{$('#'+id).addEventListener('input',helpOut);$('#'+id).addEventListener('change',helpOut)});
+
+/* ---------- modal sheets ---------- */
+let modalRes=null;
+function sheet(html){const m=$('#modal');m.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">${html}</div>`;m.classList.add('on')}
+function closeSheet(v){$('#modal').classList.remove('on');if(modalRes){const r=modalRes;modalRes=null;r(v)}}
+$('#modal').onclick=()=>closeSheet(null);
+function ask({title,msg='',ok='OK',danger=false,input=null,cancel=true}){return new Promise(res=>{
+ sheet(`<h3>${title}</h3>${msg?`<p class="muted">${msg}</p>`:''}${input!=null?`<input type="text" id="askIn" value="${esc(input)}">`:''}
+ <div class="row" style="margin-top:18px;justify-content:flex-end">${cancel?'<button class="btn ghost" onclick="closeSheet(null)">Cancel</button>':''}<button class="btn ${danger?'warn':''}" id="askOk">${ok}</button></div>`);
+ modalRes=res;$('#askOk').onclick=()=>closeSheet(input!=null?$('#askIn').value:true);
+ if(input!=null){const i=$('#askIn');setTimeout(()=>{i.focus();i.select()},60);i.onkeydown=e=>{if(e.key==='Enter')$('#askOk').click()}}})}
+
+/* ---------- canvas & view ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let view={cx:0,cy:0,s:8},P={};
+const ui={mode:'idle',sel:null,form:null,draw:null,check:null,preview:null,ltab:'points',pick:0};
+const TAG={from:'A',face:'B',a:'A',b:'B',p:'A',q:'B',to:'C'};
+const DKEYS={walk:['dist'],twodist:['da','db'],offset:['along','off']};
+const METHOD_NAMES={origin:'Start',walk:'Walk',twodist:'Two distances',offset:'Along + sideways',twoangle:'Two angles'};
+function sizeCanvas(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);redraw()}
+window.addEventListener('resize',()=>{if($('#t-map').classList.contains('on'))sizeCanvas()});
+function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw)));for(const k of[1,2,5,10])if(k*p>=raw)return k*p;return 10*p}
+function fitView(pts,w,h,pad){if(!pts.length)return{cx:0,cy:0,s:Math.min(w,h)/40};let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;pts.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});const sw=Math.max(x1-x0,4),sh=Math.max(y1-y0,4);return{cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((w-2*pad)/sw,(h-2*pad)/sh)}}
+function fit(){const pts=Object.values(P).filter(Boolean);if(ui.preview&&ui.preview.pos)pts.push(ui.preview.pos);view=fitView(pts,cv.clientWidth,cv.clientHeight-120,40);view.cy-=5/view.s;if(pts.length===1)view.s=cv.clientWidth/40;redraw()}
+function zoom(f){view.s=Math.min(Math.max(view.s*f,0.05),2000);redraw()}
+function pickKeys(){if(ui.mode==='add'&&ui.form&&ui.form.method)return{walk:['from','face'],twodist:['a','b'],offset:['a','b'],twoangle:['a','b']}[ui.form.method]||[];if(ui.mode==='check'&&ui.check)return ui.check.type==='dist'?['p','q']:['from','face','to'];return[]}
+function activeKey(){const k=pickKeys();return k.length?k[ui.pick%k.length]:null}
+function formTags(){const ks=pickKeys();if(!ks.length)return[];const ak=activeKey();return ks.map(k=>({id:ui.form.m[k],t:TAG[k],act:k===ak})).filter(t=>t.id&&t.id!=='N')}
+function redraw(){P=compute(M());const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;drawMap(ctx,w,h,view,{map:M(),P,sel:ui.sel,preview:ui.preview,draw:ui.draw,tags:formTags()})}
+
+function drawMap(g,w,h,v,o){
+ const k=o.k||1,map=o.map,P=o.P;
+ const W=p=>[w/2+(p.x-v.cx)*v.s,h/2-(p.y-v.cy)*v.s];W.s=v.s;
+ g.save();g.fillStyle='#fbf8ef';g.fillRect(0,0,w,h);
+ const st=niceStep(48*k/v.s),x0=v.cx-w/2/v.s,x1=v.cx+w/2/v.s,y0=v.cy-h/2/v.s,y1=v.cy+h/2/v.s;
+ g.lineWidth=1;
+ for(let x=Math.floor(x0/st)*st;x<=x1;x+=st){const sx=w/2+(x-v.cx)*v.s;g.strokeStyle=Math.abs(x)<st/1e6?'#ddd1b2':'#efe8d6';g.beginPath();g.moveTo(sx,0);g.lineTo(sx,h);g.stroke()}
+ for(let y=Math.floor(y0/st)*st;y<=y1;y+=st){const sy=h/2-(y-v.cy)*v.s;g.strokeStyle=Math.abs(y)<st/1e6?'#ddd1b2':'#efe8d6';g.beginPath();g.moveTo(0,sy);g.lineTo(w,sy);g.stroke()}
+ for(const f of map.features){const pr=PRESETS[f.preset]||PRESETS.wall;const pts=f.pts.map(id=>P[id]).filter(Boolean);if(pts.length<2)continue;
+  g.beginPath();pts.forEach((p,i)=>{const[a,b]=W(p);i?g.lineTo(a,b):g.moveTo(a,b)});if(pr.type==='area')g.closePath();
+  if(pr.type==='area'){g.fillStyle=pr.fill;g.fill()}
+  g.setLineDash((pr.dash||[]).map(d=>d*k));g.strokeStyle=pr.stroke;g.lineWidth=pr.w*k;g.lineJoin='round';g.stroke();g.setLineDash([]);
+  let c;if(f.preset==='boundary'){c={x:pts[0].x,y:pts[0].y+14*k/v.s}}else if(pr.type==='area'){c=pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0})}else{const i=Math.floor((pts.length-1)/2);c={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2}}
+  label(g,W(c),f.name,pr.stroke,11*k,'center','italic ',k)}
+ for(const c of map.checks){const a=P[c.p],b=P[c.type==='dist'?c.q:c.to];if(!a||!b)continue;g.setLineDash([2*k,4*k]);g.strokeStyle='#aaa';g.lineWidth=k;g.beginPath();g.moveTo(...W(a));g.lineTo(...W(b));g.stroke();g.setLineDash([])}
+ if(o.sel&&!o.preview){const p=map.points.find(q=>q.id===o.sel);if(p&&P[p.id])construct(g,W,p.method,p.m,P[p.id],P,k)}
+ if(o.preview&&o.preview.pos)construct(g,W,o.preview.method,o.preview.m,o.preview.pos,P,k);
+ if(o.draw&&o.draw.pts.length){const pr=PRESETS[o.draw.preset];g.beginPath();o.draw.pts.forEach((id,i)=>{const q=P[id];if(!q)return;const[a,b]=W(q);i?g.lineTo(a,b):g.moveTo(a,b)});g.strokeStyle=pr.stroke;g.lineWidth=4;g.setLineDash([6,4]);g.stroke();g.setLineDash([])}
+ for(const p of map.points){const q=P[p.id];if(!q)continue;const[a,b]=W(q);const isSel=p.id===o.sel,inDraw=o.draw&&o.draw.pts.includes(p.id);
+  if(q.warn){g.beginPath();g.arc(a,b,9*k,0,7);g.strokeStyle='#e08a2a';g.lineWidth=2*k;g.stroke()}
+  g.beginPath();g.arc(a,b,(isSel?6:4.5)*k,0,7);g.fillStyle=isSel?'#c8642b':inDraw?'#2f6b4f':'#23241f';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5*k;g.stroke();
+  if(p.icon&&p.icon!=='📍'){g.font=(18*k)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='bottom';g.fillText(p.icon,a,b-5*k)}
+  label(g,[a+8*k,b+4*k],p.name,'#23241f',12*k,'left',isSel?'bold ':'',k)}
+ for(const t of (o.tags||[])){const q=P[t.id];if(!q)continue;const[a,b]=W(q);
+  g.beginPath();g.arc(a,b,11,0,7);g.strokeStyle=t.act?'#c8642b':'#23241f';g.lineWidth=2.5;g.stroke();
+  const x=a-20,y=b-20;g.fillStyle=t.act?'#c8642b':'#23241f';g.beginPath();g.roundRect?g.roundRect(x-11,y-11,22,22,6):g.rect(x-11,y-11,22,22);g.fill();
+  g.fillStyle='#fff';g.font='bold 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.t,x,y+1)}
+ if(o.preview&&o.preview.pos){const[a,b]=W(o.preview.pos);g.beginPath();g.arc(a,b,9,0,7);g.fillStyle='rgba(200,100,43,.25)';g.fill();g.beginPath();g.arc(a,b,5,0,7);g.fillStyle='#c8642b';g.fill();label(g,[a+10,b+4],'new point','#c8642b',12,'left','bold ',1)}
+ const ax=o.export?w-60*k:26,ay=o.export?50*k:30;
+ g.fillStyle='#23241f';g.beginPath();g.moveTo(ax,ay-12*k);g.lineTo(ax+6*k,ay+7*k);g.lineTo(ax,ay+3*k);g.lineTo(ax-6*k,ay+7*k);g.closePath();g.fill();
+ g.font='bold '+(11*k)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.fillText('N',ax,ay-13*k);
+ const sb=niceStep(80*k/v.s),px=sb*v.s,bx=o.export?14*k:46,by=o.export?h-16*k:36;
+ const cl=cal();const txt=fmt(sb)+' steps'+(cl.stepM?' ≈ '+fmt(sb*cl.stepM)+' m':'');
+ g.font=(11*k)+'px system-ui,sans-serif';const tw=g.measureText(txt).width;
+ g.fillStyle='rgba(251,248,239,.9)';g.fillRect(bx-4*k,by-22*k,Math.max(px,tw)+10*k,28*k);
+ g.strokeStyle='#23241f';g.lineWidth=2*k;g.beginPath();g.moveTo(bx,by-5*k);g.lineTo(bx,by);g.lineTo(bx+px,by);g.lineTo(bx+px,by-5*k);g.stroke();
+ g.textAlign='left';g.textBaseline='bottom';g.fillStyle='#23241f';g.fillText(txt,bx,by-6*k);
+ g.restore();
+}
+function label(g,[x,y],t,col,size,al,wt,k){if(!t)return;g.font=(wt||'')+size+'px system-ui,sans-serif';g.textAlign=al;g.textBaseline='middle';g.lineWidth=3*(k||1);g.strokeStyle='rgba(251,248,239,.95)';g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y)}
+function construct(g,W,method,m,pos,P,k){
+ g.save();g.strokeStyle='rgba(200,100,43,.8)';g.lineWidth=1.5*k;g.setLineDash([5*k,4*k]);
+ const L=(a,b)=>{if(!a||!b)return;g.beginPath();g.moveTo(...W(a));g.lineTo(...W(b));g.stroke()};
+ const H=key=>{try{return hd(m,key)}catch(e){return NaN}};
+ if(method==='walk'){const A=P[m.from];L(A,pos);if(m.face!=='N'&&P[m.face]){g.strokeStyle='rgba(47,107,79,.6)';L(A,P[m.face])}}
+ if(method==='twodist'){const A=P[m.a],B=P[m.b];if(A&&B){L(A,pos);L(B,pos);g.strokeStyle='rgba(200,100,43,.22)';[[A,H('da')],[B,H('db')]].forEach(([c,r])=>{if(r>0){const[x,y]=W(c);g.beginPath();g.arc(x,y,r*W.s,0,7);g.stroke()}})}}
+ if(method==='offset'){const A=P[m.a],B=P[m.b];if(A&&B){const d=dist(A,B),al=H('along');if(isFinite(al)){const F={x:A.x+(B.x-A.x)/d*al,y:A.y+(B.y-A.y)/d*al};g.strokeStyle='rgba(47,107,79,.6)';L(A,F);g.strokeStyle='rgba(200,100,43,.8)';L(F,pos)}}}
+ if(method==='twoangle'){const A=P[m.a],B=P[m.b];g.strokeStyle='rgba(47,107,79,.6)';L(A,B);g.strokeStyle='rgba(200,100,43,.8)';L(A,pos);L(B,pos)}
+ g.restore();
+}
+
+/* pointer: pan, pinch, tap */
+const ptrs=new Map();let gest=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(ptrs.size===1)gest={t:'pan',sx:e.offsetX,sy:e.offsetY,cx:view.cx,cy:view.cy,moved:false};
+ else if(ptrs.size===2){const[a,b]=[...ptrs.values()];const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;gest={t:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1,s:view.s,wx:view.cx+(mx-cv.clientWidth/2)/view.s,wy:view.cy-(my-cv.clientHeight/2)/view.s}}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});if(!gest)return;
+ if(gest.t==='pan'){const dx=e.offsetX-gest.sx,dy=e.offsetY-gest.sy;if(Math.hypot(dx,dy)>6)gest.moved=true;if(gest.moved){view.cx=gest.cx-dx/view.s;view.cy=gest.cy+dy/view.s;redraw()}}
+ else if(gest.t==='pinch'&&ptrs.size===2){const[a,b]=[...ptrs.values()];const nd=Math.hypot(a.x-b.x,a.y-b.y);view.s=Math.min(Math.max(gest.s*nd/gest.d,0.05),2000);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;view.cx=gest.wx-(mx-cv.clientWidth/2)/view.s;view.cy=gest.wy+(my-cv.clientHeight/2)/view.s;redraw()}});
+function endPtr(e){if(!ptrs.has(e.pointerId))return;if(gest&&gest.t==='pan'&&!gest.moved&&ptrs.size===1)tap(e.offsetX,e.offsetY);ptrs.delete(e.pointerId);
+ if(ptrs.size===1){const[a]=[...ptrs.values()];gest={t:'pan',sx:a.x,sy:a.y,cx:view.cx,cy:view.cy,moved:true}}else if(!ptrs.size)gest=null}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY<0?1.15:1/1.15;const wx=view.cx+(e.offsetX-cv.clientWidth/2)/view.s,wy=view.cy-(e.offsetY-cv.clientHeight/2)/view.s;view.s=Math.min(Math.max(view.s*f,0.05),2000);view.cx=wx-(e.offsetX-cv.clientWidth/2)/view.s;view.cy=wy+(e.offsetY-cv.clientHeight/2)/view.s;redraw()},{passive:false});
+function nearest(sx,sy){let best=null,bd=26;for(const p of M().points){const q=P[p.id];if(!q)continue;const x=cv.clientWidth/2+(q.x-view.cx)*view.s,y=cv.clientHeight/2-(q.y-view.cy)*view.s,d=Math.hypot(x-sx,y-sy);if(d<bd){bd=d;best=p}}return best}
+function tap(sx,sy){const best=nearest(sx,sy);
+ if(ui.mode==='draw'){if(best){const d=ui.draw.pts;if(d.length>2&&best.id===d[0]&&PRESETS[ui.draw.preset].type==='area'){finishDraw();return}if(d[d.length-1]!==best.id)d.push(best.id);renderPanel();redraw()}return}
+ if(ui.mode==='add'||ui.mode==='check'){const k=activeKey();if(!best||!k)return;
+  if(!availPts().some(p=>p.id===best.id)){toast('That point was added after this one, so it can’t be used here.');return}
+  ui.form.m[k]=best.id;ui.pick=(ui.pick+1)%pickKeys().length;renderPanel();ui.mode==='add'?updatePreview():checkPreview();return}
+ ui.sel=best?best.id:null;ui.mode=best?'sel':'idle';renderPanel();redraw();
+ if(best)$('#panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ---------- map panel ---------- */
+const nameOf=id=>{if(id==='N')return'North';const p=M().points.find(q=>q.id===id);return p?p.name:'?'};
+function hint(){const m=M(),n=m.points.length;
+ if(n===0)return[1,'🚩','Stand at a spot you can easily find again — a gate post, a house corner, a big stone. Push in a stick. This is your <b>Start point</b>. Tap <b>＋ Point</b>.'];
+ if(n===1)return[2,'👣','Pick a <b>second spot</b> you can see from the Start, across the middle of your area. Walk straight to it counting steps. Add it with <b>Walk from a known point</b>. These two points are your <b>baseline</b>.'];
+ if(n<5)return[3,'📏','Map everything else from your two baseline points. <b>Two distances</b> is easiest: measure from each baseline point to the thing.'];
+ if(!m.features.length)return[4,'✏️','Join points into shapes — walls, fences, the plot boundary, paths. Tap <b>✏️ Shape</b>. Areas are worked out for you.'];
+ if(!m.checks.length)return[5,'✔️','Test your map: measure the distance between two points you did <i>not</i> measure before. Tap <b>✓ Check</b> to see how accurate you were.'];
+ return[6,'🎉','Your map is made and checked. Save a picture or a backup (Save tab below), and keep adding details any time.'];
+}
+function renderChrome(){
+ $('#mapName').textContent=M().name;const n=M().points.filter(p=>P[p.id]).length;
+ $('#fabShape').disabled=n<2;$('#fabCheck').disabled=n<2;
+ const busy=ui.mode==='add'||ui.mode==='draw'||ui.mode==='check';$('#fab').style.display=busy?'none':'flex';
+ let b='';const k=activeKey();
+ if(ui.mode==='draw')b='👆 Tap points in order around the shape';
+ else if(k)b=`👆 Tap the map to choose point <span class="tag" style="background:#c8642b">${TAG[k]}</span>`;
+ else if(ui.mode==='add'&&ui.form&&!ui.form.method)b='Choose how you measured the new point ↓';
+ $('#banner').innerHTML=b;$('#banner').classList.toggle('on',busy&&!!b);
+}
+function renderPanel(){const el=$('#panel');const m=M();
+ if(ui.mode==='add'){el.innerHTML=formHTML();bindForm();renderChrome();return}
+ if(ui.mode==='draw'){el.innerHTML=drawHTML();renderChrome();return}
+ if(ui.mode==='check'){el.innerHTML=checkHTML();bindForm();renderChrome();return}
+ renderChrome();
+ let h='';
+ if(ui.mode==='sel'&&ui.sel)h+=selHTML(ui.sel);
+ const[sn,e,t]=hint();
+ h+=`<div class="next"><span class="emo">${e}</span><div class="grow"><small>${sn<6?'Next · step '+sn+' of 5':'All steps done'}</small><div>${t}</div><div class="prog">${[1,2,3,4,5].map(i=>`<span class="${i<sn?'on':''}"></span>`).join('')}</div></div></div>`;
+ const tabs={points:`Points ${m.points.length}`,shapes:`Shapes ${m.features.length}`,checks:`Checks ${m.checks.length}`,save:'Save'};
+ h+=`<div class="seg ltabs">${Object.entries(tabs).map(([k,v])=>`<button type="button" class="${ui.ltab===k?'on':''}" onclick="ui.ltab='${k}';renderPanel()">${v}${k==='save'&&needsBackup()?' •':''}</button>`).join('')}</div><div class="card" style="margin-top:8px">${listBody()}</div>`;
+ el.innerHTML=h;
+}
+function listBody(){const m=M();
+ if(ui.ltab==='points'){if(!m.points.length)return'<div class="empty">No points yet. Tap <b>＋ Point</b> on the map.</div>';
+  return m.points.map((p,i)=>{const q=P[p.id];return `<button class="lrow" onclick="selPoint('${p.id}')"><span class="ic">${p.icon||'📍'}</span><span class="grow"><b>${esc(p.name)}</b>${q&&q.warn?' ⚠️':''}${!q?' ❌':''}<br><span class="muted small">${i+1} · ${METHOD_NAMES[p.method]}${hasSlope(p)?' · ⛰ slope':''}${p.date?' · '+niceDate(p.date):''}</span>${p.note?`<span class="note">${esc(p.note.length>70?p.note.slice(0,70)+'…':p.note)}</span>`:''}</span><span class="chev">›</span></button>`}).join('')}
+ if(ui.ltab==='shapes'){if(!m.features.length)return'<div class="empty">No shapes yet. Tap <b>✏️ Shape</b> to join points into walls, fences or areas.</div>';
+  return m.features.map(f=>{const pr=PRESETS[f.preset];const pts=f.pts.map(id=>P[id]).filter(Boolean);return `<div class="lrow" style="cursor:default"><span class="sw" style="border-color:${pr.stroke};background:${pr.fill||'transparent'}"></span><span class="grow"><b>${esc(f.name)}</b><br><span class="muted small">${pr.label} · ${shapeInfo(pr,pts)}</span></span><button class="icon" onclick="renameFeature('${f.id}')" title="Rename">✎</button><button class="icon" onclick="delFeature('${f.id}')" title="Delete">🗑</button></div>`}).join('')}
+ if(ui.ltab==='checks'){if(!m.checks.length)return'<div class="empty">No checks yet. A check tells you how much you can trust your map. Tap <b>✓ Check</b>.</div>';return checksTable()}
+ const lb=S.lastBackup?new Date(S.lastBackup).toLocaleString():'never';
+ return `<div class="savegrid"><button class="btn" onclick="exportPNG()"><span>🖼</span>Picture</button><button class="btn ghost" onclick="printMap()"><span>🖨</span>Print</button><button class="btn ghost" onclick="exportCSV()"><span>📊</span>Spreadsheet (CSV)</button><button class="btn ghost" onclick="exportJSON()"><span>💾</span>Backup file</button></div>
+ <div class="row" style="margin-top:8px"><button class="btn ghost sm grow" onclick="$('#fileIn').click()">📂 Open a backup file</button></div>
+ <p class="small" style="margin-top:12px">Last backup: <b>${lb}</b>${needsBackup()?' — <span style="color:var(--bad)">you have changes since then</span>':''}</p>
+ <p class="muted small"><b>Picture</b> is for sharing. <b>Spreadsheet</b> lists every measurement and result — your evidence of how the map was made. <b>Backup file</b> lets you continue on another phone.</p>
+ ${location.protocol==='content:'||!storageOK?'<div class="warnbox">⚠️ This file was opened in a way where the browser may forget your maps next time. Make a backup file after every session.</div>':''}`}
+function needsBackup(){return M().points.length>0&&(!S.lastBackup||(S.lastEdit||0)>S.lastBackup)}
+function niceDate(d){try{return new Date(d+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}catch(e){return d}}
+function hasSlope(p){return(DKEYS[p.method]||[]).some(k=>p.m[k+'Son']&&num(p.m[k+'S'])>0)}
+function mapsSheet(){const ids=Object.keys(S.maps);
+ sheet(`<h3>Your maps</h3><p class="muted small">Keep separate maps for different places — the house plot, the kitchen garden, a room.</p>
+ ${ids.map(id=>{const mp=S.maps[id];return `<div class="mrow${id===S.current?' on':''}"><button class="mpick grow" onclick="switchMap('${id}')"><b>${id===S.current?'✓ ':''}${esc(mp.name)}</b><span class="muted small">${mp.points.length} points · ${mp.features.length} shapes</span></button><button class="icon" onclick="renameMap('${id}')" title="Rename">✎</button><button class="icon" onclick="deleteMap('${id}')" title="Delete">🗑</button></div>`}).join('')}
+ <label>Start a new map</label><div class="row"><input type="text" id="newMapName" class="grow" placeholder="e.g. Kitchen garden" style="flex:1"><button class="btn" onclick="createMap()">Create</button></div>`)}
+function switchMap(id){S.current=id;save(1);closeSheet();ui.mode='idle';ui.sel=null;ui.preview=null;ui.draw=null;redraw();fit();renderPanel()}
+function createMap(){const n=$('#newMapName').value.trim()||('Map '+(Object.keys(S.maps).length+1));const id='m'+Date.now();S.maps[id]=newMap(n);switchMap(id);toast('New map “'+n+'” created')}
+async function renameMap(id){closeSheet();const n=await ask({title:'Rename map',input:S.maps[id].name,ok:'Save'});if(n&&n.trim()){S.maps[id].name=n.trim();save();renderPanel()}mapsSheet()}
+async function deleteMap(id){closeSheet();const ok=await ask({title:'Delete “'+esc(S.maps[id].name)+'”?',msg:'All its points, shapes and checks will be gone. Make a backup file first if you might need it.',ok:'Delete',danger:true});
+ if(ok){delete S.maps[id];if(!Object.keys(S.maps).length)S.maps.m1=newMap('My first map');if(!S.maps[S.current])S.current=Object.keys(S.maps)[0];save();ui.mode='idle';ui.sel=null;redraw();fit();renderPanel();toast('Map deleted')}else mapsSheet()}
+
+function methodWords(p){const m=p.m,d=(v,k)=>`${fmt(num(v),2)} ${DUNITS[m.dunit]||''}${k&&m[k+'Son']&&num(m[k+'S'])>0?` (on a ${fmt(num(m[k+'S']),2)}-${m.slu==='deg'?'degree':m.slu==='fingers'?'finger':'fist'} slope)`:''}`,a=v=>m.aunit==='clock'?`${fmt(num(v),2)} o’clock`:`${fmt(num(v),2)} ${AUNITS[m.aunit]||''}`;
+ switch(p.method){case'origin':return'Start point — all positions are measured from here.';
+ case'walk':return`From <b>${esc(nameOf(m.from))}</b>, facing ${m.face==='N'?'north':'<b>'+esc(nameOf(m.face))+'</b>'}, ${m.turn==='S'?'straight on':m.aunit==='clock'?'turned to '+a(m.amt):'turned '+(m.turn==='L'?'left ':'right ')+a(m.amt)}, walked ${d(m.dist,'dist')}.`;
+ case'twodist':return`${d(m.da,'da')} from <b>${esc(nameOf(m.a))}</b> and ${d(m.db,'db')} from <b>${esc(nameOf(m.b))}</b>, on the ${m.side==='L'?'left':'right'}.`;
+ case'offset':return`${d(m.along,'along')} along the line <b>${esc(nameOf(m.a))}</b> → <b>${esc(nameOf(m.b))}</b>, then ${d(m.off||0,'off')} to the ${m.side==='L'?'left':'right'}.`;
+ case'twoangle':return`Seen ${a(m.aa)} from <b>${esc(nameOf(m.a))}</b> and ${a(m.ab)} from <b>${esc(nameOf(m.b))}</b>, on the ${m.side==='L'?'left':'right'}.`}}
+function selHTML(id){const m=M(),p=m.points.find(q=>q.id===id);if(!p)return'';const q=P[id];
+ return `<div class="card"><div class="formhead"><span class="emo">${p.icon||'📍'}</span><h3>${esc(p.name)}</h3><button class="icon" onclick="closeSel()" title="Close">✕</button></div>
+ <p class="small" style="margin-top:8px">${methodWords(p)}</p>
+ ${q?`<p class="muted small">${fmt(Math.abs(q.x))} steps ${q.x>=0?'east':'west'} and ${fmt(Math.abs(q.y))} steps ${q.y>=0?'north':'south'} of the Start · ${lenTxt(Math.hypot(q.x,q.y))} away</p>`:'<div class="errbox">This point can’t be placed — edit its measurements.</div>'}
+ ${q&&q.warn?`<div class="warnbox">${q.warn}</div>`:''}
+ ${p.note||p.date?`<div class="okbox small">${p.date?'📅 '+niceDate(p.date)+'<br>':''}${p.note?'📝 '+esc(p.note).replace(/\n/g,'<br>'):''}</div>`:''}
+ <div class="row" style="margin-top:12px"><button class="btn sm" onclick="startAdd('${id}')">✎ Edit</button><button class="btn sm ghost" onclick="delPoint('${id}')">🗑 Delete</button></div></div>`}
+function closeSel(){ui.sel=null;ui.mode='idle';renderPanel();redraw()}
+function shapeNums(pr,pts){let len=0,area=null;for(let i=1;i<pts.length;i++)len+=dist(pts[i-1],pts[i]);
+ if(pr.type==='area'&&pts.length>2){len+=dist(pts[pts.length-1],pts[0]);let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p.x*q.y-q.x*p.y}area=Math.abs(a)/2}return{len,area}}
+function shapeInfo(pr,pts){if(pts.length<2)return'';const{len,area}=shapeNums(pr,pts);return area!=null?'around: '+lenTxt(len)+'<br>area: '+areaTxt(area):'length: '+lenTxt(len)}
+function selPoint(id){ui.sel=id;ui.mode='sel';renderPanel();redraw();$('#mapwrap').scrollIntoView({behavior:'smooth'})}
+async function delPoint(id){const m=M();const dep=m.points.filter(p=>p.id!==id&&refs(p).includes(id));
+ if(dep.length){await ask({title:'Can’t delete yet',msg:'These points were measured from it: <b>'+dep.map(p=>esc(p.name)).join(', ')+'</b>. Delete or edit those first.',cancel:false});return}
+ if(!await ask({title:'Delete “'+esc(nameOf(id))+'”?',ok:'Delete',danger:true}))return;
+ m.points=m.points.filter(p=>p.id!==id);m.features.forEach(f=>f.pts=f.pts.filter(x=>x!==id));m.features=m.features.filter(f=>f.pts.length>1);m.checks=m.checks.filter(c=>![c.p,c.q,c.to,c.m&&c.m.face].includes(id));
+ save();ui.sel=null;ui.mode='idle';redraw();renderPanel();toast('Point deleted')}
+async function delFeature(id){if(!await ask({title:'Delete this shape?',msg:'The points stay; only the shape is removed.',ok:'Delete',danger:true}))return;M().features=M().features.filter(f=>f.id!==id);save();redraw();renderPanel()}
+async function renameFeature(id){const f=M().features.find(x=>x.id===id);const n=await ask({title:'Rename shape',input:f.name,ok:'Save'});if(n&&n.trim()){f.name=n.trim();save();redraw();renderPanel()}}
+
+/* ---------- add / edit point form ---------- */
+const METHODS=[
+ {k:'twodist',e:'📏',t:'Two distances',best:true,need:2,d:'Measure how far the thing is from two known points. No angles needed.'},
+ {k:'walk',e:'👣',t:'Walk from a known point',need:1,d:'Face north or another point, turn if needed, and walk straight to it counting steps.'},
+ {k:'offset',e:'📐',t:'Along a line, then sideways',need:2,d:'Walk along the line between two known points, then measure sideways at a right angle.'},
+ {k:'twoangle',e:'✊',t:'Two sightings (angles)',need:2,d:'For things you can’t reach. From two points, measure the angle with your fist.'}];
+const HOW={
+ origin:'This is where everything starts. Mark it with a stick or stone so you can come back.',
+ walk:'<ol><li>Stand on the known point <b>A</b>.</li><li>Face north (shadow stick) <b>or</b> face another known point <b>B</b>.</li><li>Turn towards the new thing and measure the turn with fists — or use clock directions: ahead = 12, right = 3, behind = 6, left = 9.</li><li>Walk straight to it counting steps. Keep your eyes on a target behind it so you don’t drift.</li></ol>',
+ twodist:'<ol><li>Stand on known point <b>A</b>. Measure the distance to the new thing.</li><li>Do the same from known point <b>B</b>.</li><li>Standing at A looking towards B — is the thing on your left or right?</li></ol><p class="muted small">Best when A, B and the thing make a “fat” triangle, not a thin sliver.</p>',
+ offset:'<ol><li>Stretch your rope from <b>A</b> towards <b>B</b>.</li><li>Walk along it until the thing is exactly beside you, at a right angle (3-4-5 rope or a folded paper corner).</li><li>Note how far along you are, then measure sideways to the thing.</li></ol>',
+ twoangle:'<ol><li>Stand at <b>A</b>, look at <b>B</b>. Count fists from B to the thing.</li><li>Go to <b>B</b>, look back at A. Count fists from A to the thing.</li><li>Standing at A looking at B — is the thing on your left or right?</li></ol><p class="muted small">Works best when the thing is about as far away as A is from B.</p>'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function defaults(method){const ids=M().points.filter(p=>P[p.id]).map(p=>p.id),pr=S.prefs;const a=ids[0]||'',b=ids[1]||'';
+ return{origin:{},walk:{from:ids[ids.length-1]||'',face:'N',turn:'S',amt:'',aunit:pr.aunit,dist:'',dunit:pr.dunit,slu:'fists'},twodist:{a,b,da:'',db:'',dunit:pr.dunit,side:'R',slu:'fists'},offset:{a,b,along:'',off:'',dunit:pr.dunit,side:'R',slu:'fists'},twoangle:{a,b,aa:'',ab:'',aunit:pr.aunit,side:'R'}}[method]}
+function startAdd(editId){const m=M();ui.draw=null;ui.pick=0;
+ if(editId){const p=m.points.find(q=>q.id===editId);ui.form={editId,method:p.method,m:JSON.parse(JSON.stringify(p.m)),name:p.name,icon:p.icon||'📍',note:p.note||'',date:p.date||''}}
+ else if(!m.points.length)ui.form={method:'origin',m:{},name:'Start',icon:'🚪',note:'',date:today()};
+ else ui.form={method:null,m:{},name:'',icon:'📍',note:'',date:today()};
+ ui.mode='add';ui.sel=null;ui.preview=null;renderPanel();updatePreview();$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function pickMethod(k){ui.form.method=k;ui.form.m=defaults(k);ui.pick=0;renderPanel();updatePreview()}
+function cancelForm(){ui.mode='idle';ui.form=null;ui.check=null;ui.preview=null;renderPanel();redraw()}
+function availPts(){const m=M(),f=ui.form;let lim=m.points.length;if(f&&f.editId)lim=m.points.findIndex(p=>p.id===f.editId);return m.points.slice(0,lim).filter(p=>P[p.id])}
+function ptField(k,lab,north){const v=ui.form.m[k],act=activeKey()===k;
+ return `<div class="pf${act?' act':''}"><label data-pk="${k}"><span class="tag">${TAG[k]}</span>${lab}${act?'<span class="pickhint">👆 or tap the map</span>':''}</label><select data-k="${k}">${north?`<option value="N"${v==='N'?' selected':''}>⬆️ North (map north)</option>`:''}${availPts().map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${p.icon||'📍'} ${esc(p.name)}</option>`).join('')}</select></div>`}
+function seg(k,o,lab){const v=ui.form.m[k];return `${lab?`<label>${lab}</label>`:''}<div class="seg" data-k="${k}">${Object.entries(o).map(([a,b])=>`<button type="button" data-v="${a}" class="${a===v?'on':''}">${b}</button>`).join('')}</div>`}
+function nIn(k,lab,uk,units,ph){const f=ui.form.m;return `<label>${lab}</label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(f[k])}" placeholder="${ph||''}">${uk?`<select data-k="${uk}">${opts(units,f[uk])}</select>`:''}</div>`}
+function distField(k,lab,unit,ph){const m=ui.form.m,on=m[k+'Son'];
+ return `<div><label>${lab}</label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(m[k])}" placeholder="${ph||''}">${unit?`<select data-k="dunit">${opts(DUNITS,m.dunit)}</select>`:''}</div>
+ ${on?`<div class="slope"><label>⛰ How steep? <span class="muted">(up or down)</span></label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}S" value="${esc(m[k+'S'])}" placeholder="e.g. 1"><select data-k="slu">${opts({fists:'fists',fingers:'fingers',deg:'degrees'},m.slu||'fists')}</select></div><button type="button" class="slopebtn" data-slope="${k}">✕ It’s flat after all</button></div>`:`<button type="button" class="slopebtn" data-slope="${k}">⛰ Ground slopes here?</button>`}</div>`}
+function formHTML(){const f=ui.form,m=M();
+ if(!f.method){const n=availPts().length;
+  return `<div class="card"><div class="formhead"><h3>How did you measure it?</h3><button class="icon" onclick="cancelForm()" title="Close">✕</button></div><p class="muted small">Pick what you did outdoors. Not sure? Use <b>Two distances</b>.</p><div class="methods">${METHODS.map(x=>`<button class="method" onclick="pickMethod('${x.k}')" ${n<x.need?'disabled':''}><span class="emo">${x.e}</span><span><b>${x.t}${x.best?'<span class="badge">Easiest</span>':''}</b><span class="muted small">${x.d}${n<x.need?' (needs '+x.need+' points first)':''}</span></span></button>`).join('')}</div></div>`}
+ const T={origin:'🚩 Start point',walk:'👣 Walk from a point',twodist:'📏 Two distances',offset:'📐 Along, then sideways',twoangle:'✊ Two sightings'}[f.method];
+ let h=`<div class="card"><div class="formhead">${!f.editId&&f.method!=='origin'?'<button class="icon" onclick="ui.form.method=null;ui.preview=null;ui.pick=0;renderPanel();redraw()" title="Back">‹</button>':''}<h3>${f.editId?'Edit · ':''}${T}</h3><button class="icon" onclick="cancelForm()" title="Close">✕</button></div>
+ <details class="flat" ${m.points.length<4?'open':''}><summary>❓ How to measure this outdoors</summary><div class="in small">${HOW[f.method]}</div></details>`;
+ const mm=f.m;
+ if(f.method==='walk'){
+  h+=ptField('from','I stood at')+ptField('face','Before turning, I was facing',true);
+  if(availPts().length<2&&mm.face==='N')h+=`<p class="muted small">No north yet? Use the shadow stick (Tools tab), or simply decide “from here towards that tree is north”.</p>`;
+  h+=seg('turn',{S:'⬆️ Straight',L:'↖️ Left',R:'↗️ Right'},'Then I went');
+  if(mm.turn!=='S')h+=nIn('amt',mm.aunit==='clock'?'Clock direction (12 ahead · 3 right · 9 left)':'Turned by','aunit',AUNITS,mm.aunit==='clock'?'e.g. 3':'e.g. 2.5');
+  h+=distField('dist','And walked',true,'e.g. 30');
+ }
+ if(f.method==='twodist'){
+  h+=`<div class="grid2"><div>${ptField('a','Known point')}</div><div>${ptField('b','Known point')}</div></div>`;
+  h+=`<div class="grid2">${distField('da','Distance from A',true,'e.g. 24')}${distField('db','Distance from B',false,'e.g. 20')}</div>`;
+  h+=seg('side',{L:'⬅️ Left',R:'Right ➡️'},'At A, looking at B, the thing is on my');
+ }
+ if(f.method==='offset'){
+  h+=`<div class="grid2"><div>${ptField('a','Line starts at')}</div><div>${ptField('b','…going towards')}</div></div>`;
+  h+=`<div class="grid2">${distField('along','Along the line from A',true,'e.g. 10')}${distField('off','Then sideways',false,'e.g. 4')}</div>`;
+  h+=seg('side',{L:'⬅️ Left',R:'Right ➡️'},'Walking from A to B, the thing is on my');
+ }
+ if(f.method==='twoangle'){
+  h+=`<div class="grid2"><div>${ptField('a','Known point')}</div><div>${ptField('b','Known point')}</div></div>`;
+  h+=`<div class="grid2"><div>${nIn('aa','At A, looking at B: angle','aunit',{fists:'fists',fingers:'fingers',deg:'degrees'},'e.g. 3')}</div><div><label>At B, looking at A: angle</label><input type="number" inputmode="decimal" step="any" data-k="ab" value="${esc(mm.ab)}" placeholder="e.g. 2.5"></div></div>`;
+  h+=seg('side',{L:'⬅️ Left',R:'Right ➡️'},'At A, looking at B, the thing is on my');
+ }
+ h+=`<div id="pvMsg"></div>
+ <label>Name</label><input type="text" data-f="name" value="${esc(f.name)}" placeholder="e.g. Well, Mango tree, House corner NE">
+ <label>Symbol</label><div class="icons">${ICONS.map(i=>`<button type="button" data-icon="${i}" class="${i===f.icon?'on':''}">${i}</button>`).join('')}</div>
+ <label>Notes</label><textarea data-f="note" rows="2" placeholder="Optional: what you saw, its condition… e.g. Well water 3 rings down">${esc(f.note)}</textarea>
+ <label>Date observed</label><input type="date" data-f="date" value="${esc(f.date)}">
+ <div class="actions"><button class="btn" id="saveBtn" onclick="savePoint()">✓ Save point</button><button class="btn ghost" onclick="cancelForm()">Cancel</button></div></div>`;
+ return h}
+function bindForm(){const el=$('#panel');
+ const after=()=>ui.mode==='add'?updatePreview():checkPreview();
+ el.oninput=e=>{const t=e.target;if(!ui.form)return;
+  if(t.dataset.k){const k=t.dataset.k;ui.form.m[k]=t.value;
+   if(t.tagName==='SELECT'){const ks=pickKeys();if(ks.includes(k))ui.pick=(ks.indexOf(k)+1)%ks.length;renderPanel()}
+   after()}
+  else if(t.dataset.f)ui.form[t.dataset.f]=t.value};
+ el.onchange=e=>{if(e.target.tagName==='SELECT'||e.target.type==='date')el.oninput(e)};
+ el.onclick=e=>{const lab=e.target.closest('[data-pk]');if(lab&&e.target.tagName!=='SELECT'){ui.pick=pickKeys().indexOf(lab.dataset.pk);renderPanel();redraw();return}
+  const b=e.target.closest('button');if(!b)return;const sg=b.closest('.seg');
+  if(sg&&sg.dataset.k){if(sg.dataset.k==='ctype'){ui.check.type=b.dataset.v;ui.pick=0}else ui.form.m[sg.dataset.k]=b.dataset.v;renderPanel();after();return}
+  if(b.dataset.slope){const k=b.dataset.slope;ui.form.m[k+'Son']=!ui.form.m[k+'Son'];renderPanel();after();return}
+  if(b.dataset.icon){ui.form.icon=b.dataset.icon;el.querySelectorAll('[data-icon]').forEach(x=>x.classList.toggle('on',x===b))}};
+}
+function slopeNote(m,keys){return keys.filter(k=>m[k+'Son']&&num(m[k+'S'])>0).map(k=>{let h;try{h=hd(m,k)}catch(e){return''}const raw=toSteps(m[k],m.dunit);return isFinite(h)&&isFinite(raw)?`${fmt(raw)} → ${fmt(h)} steps on flat ground`:''}).filter(Boolean)}
+function updatePreview(){const f=ui.form;if(!f||!f.method){ui.preview=null;redraw();return}
+ const msg=$('#pvMsg');let pos=null,err=null;
+ try{const Pb={};availPts().forEach(p=>Pb[p.id]=P[p.id]);pos=solve(f.method,f.m,Pb)}catch(e){err=String(e)}
+ ui.preview={method:f.method,m:f.m,pos};redraw();
+ if(pos&&!inView(pos))fit();
+ const sl=slopeNote(f.m,DKEYS[f.method]||[]);
+ if(msg)msg.innerHTML=err?`<div class="muted small" style="margin-top:12px">✍️ ${esc(err)}</div>`:`<div class="okbox" style="margin-top:12px">🟠 The new point is shown in orange on the map.${f.method==='origin'?'':' Does it look right?'}${sl.length?'<br>⛰ Slope corrected: '+sl.join(' · '):''}</div>${pos.warn?`<div class="warnbox">${pos.warn}</div>`:''}`;
+ const sb=$('#saveBtn');if(sb)sb.disabled=!!err;
+}
+function inView(p){const x=cv.clientWidth/2+(p.x-view.cx)*view.s,y=cv.clientHeight/2-(p.y-view.cy)*view.s;return x>10&&y>10&&x<cv.clientWidth-10&&y<cv.clientHeight-60}
+function savePoint(){const f=ui.form,m=M();if(!ui.preview||!ui.preview.pos)return;
+ const name=(f.name||'').trim()||('Point '+(m.points.length+1));
+ if(f.m.dunit)S.prefs.dunit=f.m.dunit;if(f.m.aunit&&f.m.aunit!=='clock')S.prefs.aunit=f.m.aunit;
+ const data={method:f.method,m:f.m,name,icon:f.icon,note:(f.note||'').trim(),date:f.date||''};
+ if(f.editId)Object.assign(m.points.find(q=>q.id===f.editId),data);
+ else m.points.push({id:'p'+(m.nid++),...data});
+ save();ui.mode='idle';ui.form=null;ui.preview=null;redraw();if(m.points.length<=2)fit();renderPanel();toast('Saved “'+name+'”');
+}
+
+/* ---------- draw shapes ---------- */
+function startDraw(){ui.mode='draw';ui.sel=null;ui.draw={preset:'building',name:'',pts:[]};renderPanel();redraw()}
+function drawHTML(){const d=ui.draw,pr=PRESETS[d.preset],need=pr.type==='area'?3:2;
+ return `<div class="card"><div class="formhead"><h3>✏️ Draw a shape</h3><button class="icon" onclick="ui.mode='idle';ui.draw=null;renderPanel();redraw()" title="Close">✕</button></div>
+ <label>What is it?</label><div class="presets">${Object.entries(PRESETS).map(([k,p])=>`<button type="button" class="${k===d.preset?'on':''}" onclick="ui.draw.preset='${k}';renderPanel();redraw()"><span class="sw" style="border-color:${p.stroke};background:${p.fill||'transparent'}"></span>${p.label}</button>`).join('')}</div>
+ <label>Name</label><input type="text" value="${esc(d.name)}" oninput="ui.draw.name=this.value" placeholder="e.g. Main house, Front fence">
+ <label>Corners, in order <span class="muted">— tap them on the map, or add from the list</span></label>
+ <div class="row"><select id="drawAdd" class="grow" style="flex:1">${M().points.filter(p=>P[p.id]).map(p=>`<option value="${p.id}">${p.icon||'📍'} ${esc(p.name)}</option>`).join('')}</select><button class="btn sm" onclick="drawAddSel()">＋ Add</button></div>
+ <div class="chips">${d.pts.map((id,i)=>`<span class="chip">${i+1}. ${esc(nameOf(id))}</span>`).join('')||'<span class="muted small">None yet</span>'}</div>
+ ${d.pts.length>1?`<p class="small">${shapeInfo(pr,d.pts.map(id=>P[id]).filter(Boolean))}</p>`:''}
+ <div class="actions"><button class="btn" onclick="finishDraw()" ${d.pts.length<need?'disabled':''}>✓ Finish shape</button><button class="btn ghost" onclick="ui.draw.pts.pop();renderPanel();redraw()" ${d.pts.length?'':'disabled'}>↶ Undo</button></div></div>`}
+function drawAddSel(){const v=$('#drawAdd').value;if(v&&ui.draw.pts[ui.draw.pts.length-1]!==v){ui.draw.pts.push(v);renderPanel();redraw()}}
+function finishDraw(){const d=ui.draw,pr=PRESETS[d.preset];if(d.pts.length<(pr.type==='area'?3:2))return;const m=M();
+ m.features.push({id:'f'+(m.nid++),preset:d.preset,name:d.name.trim()||pr.label,pts:d.pts.slice()});save();ui.mode='idle';ui.draw=null;ui.ltab='shapes';redraw();renderPanel();toast('Shape saved')}
+
+/* ---------- checks ---------- */
+function startCheck(){const ids=M().points.filter(p=>P[p.id]).map(p=>p.id);ui.mode='check';ui.sel=null;ui.pick=0;
+ ui.check={type:'dist',m:{p:ids[ids.length-1],q:ids[0],d:'',dunit:S.prefs.dunit,slu:'fists',from:ids[ids.length-1],face:'N',turn:'S',amt:'',aunit:S.prefs.aunit,dist:'',to:ids[0]}};
+ ui.form={m:ui.check.m};renderPanel();checkPreview()}
+function checkHTML(){const c=ui.check,mm=c.m;ui.form={m:mm};
+ let h=`<div class="card"><div class="formhead"><h3>✓ Check your map</h3><button class="icon" onclick="cancelForm()" title="Close">✕</button></div><p class="muted small">Measure something again in a <b>new</b> way. If the map agrees, you can trust it.</p>
+ <div class="seg" data-k="ctype"><button type="button" data-v="dist" class="${c.type==='dist'?'on':''}">📏 Distance</button><button type="button" data-v="walk" class="${c.type==='walk'?'on':''}">🔁 Walk back</button></div>`;
+ if(c.type==='dist'){h+=`<div class="grid2"><div>${ptField('p','From')}</div><div>${ptField('q','To')}</div></div>`+distField('d','I measured',true,'e.g. 15')}
+ else{h+=`<p class="small muted" style="margin-top:10px">After walking around a loop, walk from your last point back to a known point (e.g. the Start). The gap shows how much error built up.</p>`+ptField('from','I stood at')+ptField('face','Facing',true)+seg('turn',{S:'⬆️ Straight',L:'↖️ Left',R:'↗️ Right'},'Then I went')+(mm.turn!=='S'?nIn('amt','Turned by','aunit',AUNITS):'')+distField('dist','Walked',true)+ptField('to','…and arrived at')}
+ h+=`<div id="ckMsg"></div><div class="actions"><button class="btn" id="ckSave" onclick="saveCheck()">✓ Save check</button><button class="btn ghost" onclick="cancelForm()">Cancel</button></div></div>`;return h}
+function evalCheck(c,P){const m=c.m;
+ if(c.type==='dist'){const a=P[m.p],b=P[m.q];if(!a||!b)throw'Choose two points.';if(m.p===m.q)throw'Choose two different points.';const meas=hd(m,'d');if(!(meas>0))throw'Enter the distance you measured.';const md=dist(a,b);return{err:Math.abs(md-meas),pct:Math.abs(md-meas)/meas*100,md,meas}}
+ const pos=solve('walk',m,P);const T=P[m.to];if(!T)throw'Choose the point you arrived at.';const err=dist(pos,T);
+ let tot=hd(m,'dist'),cur=M().points.find(p=>p.id===m.from),guard=0;
+ while(cur&&cur.id!==m.to&&cur.method==='walk'&&guard++<200){tot+=hd(cur.m,'dist');cur=M().points.find(p=>p.id===cur.m.from)}
+ return{err,pct:err/tot*100,pos,tot}}
+function checkRec(c){return c.type==='dist'?{type:'dist',m:{p:c.p,q:c.q,d:c.d,dunit:c.dunit,dSon:c.dSon,dS:c.dS,slu:c.slu}}:{type:'walk',m:c.m}}
+function grade(p){return p<3?['👍','Very good','#2f6b4f']:p<7?['🙂','Good enough','#2f6b4f']:p<12?['😐','Rough — fine for a sketch','#a8510f']:['⚠️','Something is off — re-measure','#b23a3a']}
+function checkPreview(){const c=ui.check;if(!c)return;let r=null,e=null;try{r=evalCheck({type:c.type,m:c.m},P)}catch(x){e=String(x)}
+ ui.preview=(c.type==='walk'&&r)?{method:'walk',m:c.m,pos:r.pos}:null;redraw();
+ const el=$('#ckMsg');if(!el)return;$('#ckSave').disabled=!!e;
+ if(e){el.innerHTML=`<div class="muted small" style="margin-top:12px">✍️ ${esc(e)}</div>`;return}
+ const[g,t,col]=grade(r.pct);
+ el.innerHTML=c.type==='dist'?`<div class="okbox" style="background:var(--bg)"><div class="kv"><div>Map says</div><div>${lenTxt(r.md)}</div><div>You measured</div><div>${lenTxt(r.meas)}</div><div>Difference</div><div>${fmt(r.err)} steps = ${fmt(r.pct)}%</div></div><p class="grade" style="color:${col}">${g} ${t}</p></div>`
+  :`<div class="okbox" style="background:var(--bg)"><div class="kv"><div>Gap at the end</div><div>${lenTxt(r.err)}</div><div>Total walked</div><div>${lenTxt(r.tot)}</div><div>Error</div><div>${fmt(r.pct)}% of the walk</div></div><p class="grade" style="color:${col}">${g} ${t}</p><p class="muted small">The orange dot is where your walk ended on the map; it should sit on point C.</p></div>`}
+function saveCheck(){const c=ui.check;try{evalCheck({type:c.type,m:c.m},P)}catch(e){return}
+ const m=M(),mm=c.m;const rec=c.type==='dist'?{id:'c'+(m.nid++),type:'dist',p:mm.p,q:mm.q,d:mm.d,dunit:mm.dunit,dSon:mm.dSon,dS:mm.dS,slu:mm.slu}:{id:'c'+(m.nid++),type:'walk',p:mm.from,to:mm.to,m:{from:mm.from,face:mm.face,turn:mm.turn,amt:mm.amt,aunit:mm.aunit,dist:mm.dist,dunit:mm.dunit,distSon:mm.distSon,distS:mm.distS,slu:mm.slu,to:mm.to}};
+ m.checks.push(rec);save();ui.mode='idle';ui.check=null;ui.form=null;ui.preview=null;ui.ltab='checks';redraw();renderPanel();toast('Check saved')}
+function checksTable(){const m=M();let sum=0,n=0;const rows=m.checks.map(c=>{let r;try{r=evalCheck(checkRec(c),P)}catch(e){return`<div class="lrow muted">Check can’t be computed</div>`}sum+=r.pct;n++;const[g,t,col]=grade(r.pct);
+  return `<div class="lrow" style="cursor:default"><span class="ic">${c.type==='dist'?'📏':'🔁'}</span><span class="grow"><b>${esc(nameOf(c.p))} ${c.type==='dist'?'↔':'→'} ${esc(nameOf(c.type==='dist'?c.q:c.to))}</b><br><span class="small" style="color:${col}">${g} ${fmt(r.pct)}% · ${t}</span></span><button class="icon" onclick="delCheck('${c.id}')" title="Delete">🗑</button></div>`}).join('');
+ const avg=n?sum/n:0,[g,t,col]=grade(avg);
+ return (n?`<div class="okbox" style="margin-top:0"><b style="color:${col}">${g} Average error ${fmt(avg)}%</b> — ${t}</div>`:'')+rows+`<p class="muted small">Under 3% is excellent for body measurements. If a check is bad, re-measure the points involved (⚠️ marks weak points) in a different way.</p>`}
+async function delCheck(id){if(!await ask({title:'Delete this check?',ok:'Delete',danger:true}))return;M().checks=M().checks.filter(c=>c.id!==id);save();redraw();renderPanel()}
+
+/* ---------- export ---------- */
+function renderPNG(){const map=M(),Pp=compute(map),pts=Object.values(Pp).filter(Boolean);if(!pts.length){toast('Nothing on the map yet');return null}
+ const Wd=1600,Hd=1200,top=110,bot=map.features.length?60+28*Math.min(map.features.length,8):60;const c=document.createElement('canvas');c.width=Wd;c.height=Hd;const g=c.getContext('2d');
+ g.fillStyle='#fbf8ef';g.fillRect(0,0,Wd,Hd);const mh=Hd-top-bot;const v=fitView(pts,Wd,mh,90);
+ g.save();g.translate(0,top);drawMap(g,Wd,mh,v,{map,P:Pp,k:2,export:true});g.restore();
+ g.fillStyle='#23241f';g.font='bold 44px system-ui,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText(map.name,40,28);
+ g.font='22px system-ui,sans-serif';g.fillStyle='#6f6b60';const k=cal();g.fillText('Measured by body, rope & stick · '+new Date().toLocaleDateString()+(k.stepM?' · 1 step ≈ '+fmt(k.stepM*100,0)+' cm':''),40,78);
+ g.strokeStyle='#e8e2d3';g.lineWidth=2;g.strokeRect(1,top,Wd-2,mh);
+ let y=top+mh+24;g.font='22px system-ui,sans-serif';g.textBaseline='top';
+ map.features.slice(0,8).forEach(f=>{const pr=PRESETS[f.preset],fp=f.pts.map(id=>Pp[id]).filter(Boolean);g.fillStyle=pr.fill||'#fff';g.strokeStyle=pr.stroke;g.lineWidth=3;g.fillRect(40,y+2,24,20);g.strokeRect(40,y+2,24,20);g.fillStyle='#23241f';g.fillText(f.name+' — '+shapeInfo(pr,fp).replace(/<br>/g,' · ').replace(/<[^>]+>/g,''),76,y);y+=28});
+ if(map.checks.length){g.fillStyle='#6f6b60';g.textAlign='right';g.fillText(map.checks.length+' accuracy check(s) saved',Wd-40,top+mh+24)}
+ return c}
+function exportPNG(){const c=renderPNG();if(!c)return;c.toBlob(b=>download(b,fileName('png')),'image/png')}
+function printMap(){const c=renderPNG();if(!c)return;$('#printArea').innerHTML=`<img src="${c.toDataURL('image/png')}">`;document.body.classList.add('printing');setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500)},200)}
+function fileName(ext){return (M().name||'map').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-'+new Date().toISOString().slice(0,10)+'.'+ext}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Saved '+name)}
+function exportJSON(){download(new Blob([JSON.stringify({app:'walk-and-map',version:2,map:M(),calib:S.calib},null,1)],{type:'application/json'}),fileName('json'));S.lastBackup=Date.now();save(1);renderPanel()}
+function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toast('Nothing on the map yet');return}
+ const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const r2=v=>isFinite(v)?fmt(v,2):'';
+ const rows=[['Map',m.name],['Exported',new Date().toLocaleString()],['1 step (metres)',k.stepM?fmt(k.stepM,3):'unknown (height not entered)'],['Steps per rope',fmt(k.spr,2)],['1 fist (degrees)',fmt(k.fistDeg,2)],[],['POINTS'],
+  ['#','Name','Symbol','Method','Point A','Point B / facing','Value 1','Value 2','Distance unit','Turn','Angle unit','Side','Slope 1','Slope 2','Slope unit','Flat dist 1 (steps)','Flat dist 2 (steps)','East (steps)','North (steps)','East (m)','North (m)','Warning','Date observed','Notes']];
+ m.points.forEach((p,i)=>{const mm=p.m,c=Pp[p.id];let A='',B='',v1='',v2='',turn='',side='',s1='',s2='',h1='',h2='';const ks={walk:['dist'],twodist:['da','db'],offset:['along','off'],twoangle:['aa','ab']}[p.method]||[];
+  if(p.method==='walk'){A=nameOf(mm.from);B=mm.face==='N'?'North':nameOf(mm.face);turn=mm.turn==='S'?'straight':(mm.turn==='L'?'left ':'right ')+mm.amt}
+  else if(p.method!=='origin'){A=nameOf(mm.a);B=nameOf(mm.b);side=mm.side==='L'?'left':'right'}
+  if(ks[0])v1=mm[ks[0]];if(ks[1])v2=mm[ks[1]];
+  if(p.method!=='twoangle'&&p.method!=='origin'){const sl=x=>mm[x+'Son']&&num(mm[x+'S'])>0?mm[x+'S']:'';s1=sl(ks[0]);s2=ks[1]?sl(ks[1]):'';const H=x=>{try{return r2(hd(mm,x))}catch(e){return''}};h1=H(ks[0]);h2=ks[1]?(mm[ks[1]]===''?'0':H(ks[1])):''}
+  rows.push([i+1,p.name,p.icon,METHOD_NAMES[p.method],A,B,v1,v2,p.method==='twoangle'||p.method==='origin'?'':DUNITS[mm.dunit]||'',turn,AUNITS[mm.aunit]||'',side,s1,s2,(s1||s2)?(mm.slu||'fists'):'',h1,h2,c?r2(c.x):'',c?r2(c.y):'',c&&k.stepM?r2(c.x*k.stepM):'',c&&k.stepM?r2(c.y*k.stepM):'',c?(c.warn||''):'could not be placed',p.date||'',p.note||''])});
+ rows.push([],['SHAPES'],['Name','Type','Corners','Length / perimeter (steps)','Length / perimeter (m)','Area (sq steps)','Area (m²)','Area (cents)']);
+ m.features.forEach(f=>{const pr=PRESETS[f.preset],pts=f.pts.map(id=>Pp[id]).filter(Boolean),{len,area}=shapeNums(pr,pts),sm=k.stepM;
+  rows.push([f.name,pr.label,f.pts.map(nameOf).join(' > '),r2(len),sm?r2(len*sm):'',area!=null?r2(area):'',area!=null&&sm?r2(area*sm*sm):'',area!=null&&sm?fmt(area*sm*sm/40.4686,3):''])});
+ rows.push([],['ACCURACY CHECKS'],['Type','From','To','You measured','Unit','Map / gap (steps)','Error (steps)','Error %','Grade']);
+ m.checks.forEach(c=>{let r;try{r=evalCheck(checkRec(c),Pp)}catch(e){rows.push([c.type,'could not compute']);return}
+  rows.push(c.type==='dist'?['Distance',nameOf(c.p),nameOf(c.q),c.d,DUNITS[c.dunit],r2(r.md),r2(r.err),r2(r.pct),grade(r.pct)[1]]:['Walk back',nameOf(c.p),nameOf(c.to),c.m.dist,DUNITS[c.m.dunit],r2(r.err),r2(r.err),r2(r.pct),grade(r.pct)[1]])});
+ const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),fileName('csv'))}
+$('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.map||!Array.isArray(d.map.points))throw 0;const id='m'+Date.now();d.map.nid=d.map.nid||999;d.map.features=d.map.features||[];d.map.checks=d.map.checks||[];S.maps[id]=d.map;S.current=id;
+  if(d.calib&&await ask({title:'Load body numbers too?',msg:'This backup also has step and fist numbers. Use them instead of the ones on this phone? (Say yes if the same person measured.)',ok:'Yes, load them'}))S.calib=Object.assign(S.calib,d.calib);
+  save();ui.mode='idle';redraw();fit();renderPanel();toast('Opened “'+d.map.name+'”')}catch(x){ask({title:'Can’t open this file',msg:'It is not a Walk & Map backup file.',cancel:false})}};r.readAsText(f);e.target.value=''};
+
+/* ---------- demo ---------- */
+function loadDemo(){const m=newMap('Example: house plot');let i=1;const add=(name,icon,method,mm,note)=>{const id='p'+(i++);m.points.push({id,name,icon,method,m:mm,note:note||'',date:today()});return id};
+ const s={dunit:'steps',slu:'fists'};
+ const A=add('Gate post','🚪','origin',{},'Iron gate, left post. Painted white mark at the base.');
+ const B=add('Back corner','🪵','walk',{from:A,face:'N',turn:'S',amt:'',aunit:'fists',dist:40,dunit:'steps'});
+ const h1=add('House SW','🏠','offset',{a:A,b:B,along:10,off:8,side:'R',...s});
+ const h2=add('House NW','🏠','offset',{a:A,b:B,along:22,off:8,side:'R',...s});
+ const h3=add('House NE','🏠','twodist',{a:A,b:B,da:29.7,db:26.9,side:'R',...s});
+ const h4=add('House SE','🏠','twodist',{a:A,b:B,da:22.4,db:36.1,side:'R',...s});
+ const w=add('Well','💧','twodist',{a:A,b:B,da:41.2,db:29.7,side:'R',...s,daSon:true,daS:0.5},'Open well, 7 rings. Water 3 rings down in December.');
+ add('Coconut','🌴','twodist',{a:A,b:B,da:34.5,db:8.5,side:'L',...s},'About 40 nuts last harvest.');
+ add('Mango tree','🌳','twoangle',{a:A,b:B,aa:33.7,ab:21.8,aunit:'deg',side:'L'},'Across the ditch — measured by sighting.');
+ const c1=add('Corner NE','📍','walk',{from:B,face:'N',turn:'R',amt:3,aunit:'clock',dist:35,dunit:'steps'});
+ const c2=add('Corner SE','📍','twodist',{a:A,b:B,da:35,db:53.2,side:'R',...s});
+ const c3=add('Corner NW','📍','walk',{from:B,face:A,turn:'R',amt:9,aunit:'fists',dist:15,dunit:'steps'});
+ const c4=add('Corner SW','📍','walk',{from:A,face:B,turn:'L',amt:9,aunit:'fists',dist:15,dunit:'steps'});
+ m.nid=i+10;
+ m.features.push({id:'f1',preset:'boundary',name:'Plot',pts:[c4,c3,c1,c2]},{id:'f2',preset:'building',name:'House',pts:[h1,h2,h3,h4]},{id:'f3',preset:'path',name:'Path',pts:[A,h1]});
+ m.checks.push({id:'c1',type:'dist',p:w,q:h3,d:11.8,dunit:'steps'});
+ const id='demo'+Date.now();S.maps[id]=m;S.current=id;save();ui.mode='idle';ui.sel=null;ui.ltab='points';go('map');fit();renderPanel();toast('Example loaded — tap a point to see how it was measured');
+}
+/* ---------- init ---------- */
+renderCal();renderPanel();
+if(!storageOK)toast('Note: this browser is not saving. Use backup files.');
+</script>
+</body>
+</html>
