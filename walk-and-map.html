@@ -147,6 +147,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
 .mrow{display:flex;gap:6px;align-items:center;padding:6px;border-radius:12px;margin:4px 0}
 .mrow.on{background:var(--green2)}
 .mpick{border:none;background:none;text-align:left;font:inherit;cursor:pointer;padding:6px;color:var(--ink);display:flex;flex-direction:column}
+.phcam{position:relative;background:#1d1e1a;border-radius:16px;overflow:hidden;aspect-ratio:4/3;margin:12px 0 6px}
+.phcam video{width:100%;height:100%;object-fit:cover;display:none}
+.phcam.cam video{display:block}
+.phcam.nocam{aspect-ratio:auto;min-height:110px}
+.phcam.nocam .cross{display:none}
+.cross{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border:2px solid #ff8a3d;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.cross:before,.cross:after{content:"";position:absolute;background:#ff8a3d;left:50%;top:50%}
+.cross:before{width:120px;height:2px;transform:translate(-50%,-50%)}
+.cross:after{width:2px;height:120px;transform:translate(-50%,-50%)}
+.phread{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:10px;padding:8px 10px;font-size:.9rem;text-align:center}
+.phcam.nocam .phread{position:static;margin:8px}
+.fieldlinks{display:flex;gap:16px;flex-wrap:wrap}
 #printArea{display:none}
 @media print{
  nav,.noprint{display:none!important}
@@ -499,6 +511,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
   <div class="tip">✔️ Test: stand in a room corner or at the 3-4-5 rope corner. The two walls should be about 90° apart = 9 fists for most people.</div>
  </div>
 
+ <div class="card">
+  <h3>📱 E. Phone tilt distance (optional)</h3>
+  <p>On a phone, the app can measure short distances (2–6 m) on flat ground: you aim the camera at the spot where an object touches the ground, and the tilt angle gives the distance. First teach it how high you hold the phone:</p>
+  <ol>
+   <li>Put a stone or stick on flat ground at a known distance from your toes — for example <b>2 arm spans</b>, measured with your rope.</li>
+   <li>Tap <b>Calibrate</b>, stand with your toes at the start, hold the phone upright at eye height and aim the cross at the marker. Capture 2–3 times and save.</li>
+  </ol>
+  <div id="phoneOut"></div>
+  <button class="btn" id="phCalBtn" onclick="openPhone('calib')">📱 Calibrate</button>
+  <div class="tip">Always hold the phone the same way (same height, upright). Re-calibrate if someone else measures. Typical accuracy after calibration: about ±15 cm at 3 m and ±30 cm at 5 m.</div>
+ </div>
+
  <details>
   <summary><span class="emo">👍</span>D. Your thumb-jump number (optional)</summary>
   <div class="in">
@@ -714,6 +738,7 @@ function calOut(){
  $('#runOut').innerHTML=r;
  $('#ropeOut').innerHTML=k.h?`<div class="okbox">Rope ≈ ${fmt(k.h*k.spans)} m · Your step ≈ ${fmt(k.stepM*100,0)} cm${k.runs?'':' (estimated from height — do the rope walks for a better number)'}</div>`:'<p class="muted">Without height the map is in steps. That is perfectly fine for a map — it just has no metres.</p>';
  $('#fistOut').innerHTML=`<div class="out">1 fist ≈ ${fmt(k.fistDeg)}° · 1 finger ≈ ${fmt(k.fingerDeg)}°</div>`+(k.fistCal?'':'<p class="muted">Using the typical value until you measure.</p>');
+ {const H=phoneH(),po=$('#phoneOut');if(po)po.innerHTML=!phoneOK()?'<div class="warnbox">Open this app on a phone (from its web link) to use this.</div>':H&&!H.est?`<div class="okbox">✅ Calibrated: you hold the phone ≈ ${fmt(H.h,2)} steps${k.stepM?' ('+fmt(H.h*k.stepM*100,0)+' cm)':''} above the ground.</div>`:'<p class="muted">Not calibrated yet.</p>';const cb=$('#phCalBtn');if(cb)cb.style.display=phoneOK()?'':'none'}
  $('#jumpOut').innerHTML=`<div class="out">Your thumb-jump number: × ${fmt(k.ratio)}</div>`;
  $('#calSummary').innerHTML=`<h3>📋 Your body numbers</h3><div class="kv">
   <div>Steps per rope</div><div>${fmt(k.spr)} ${k.sprEst?'<span class="muted">(guess)</span>':''}</div>
@@ -749,7 +774,7 @@ function helpOut(){
 /* ---------- modal sheets ---------- */
 let modalRes=null;
 function sheet(html){const m=$('#modal');m.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">${html}</div>`;m.classList.add('on')}
-function closeSheet(v){$('#modal').classList.remove('on');if(modalRes){const r=modalRes;modalRes=null;r(v)}}
+function closeSheet(v){$('#modal').classList.remove('on');if(typeof PH!=='undefined'&&(PH.stream||PH.raf||PH.listening))stopPhone();if(modalRes){const r=modalRes;modalRes=null;r(v)}}
 $('#modal').onclick=()=>closeSheet(null);
 function ask({title,msg='',ok='OK',danger=false,input=null,cancel=true}){return new Promise(res=>{
  sheet(`<h3>${title}</h3>${msg?`<p class="muted">${msg}</p>`:''}${input!=null?`<input type="text" id="askIn" value="${esc(input)}">`:''}
@@ -906,7 +931,7 @@ async function renameMap(id){closeSheet();const n=await ask({title:'Rename map',
 async function deleteMap(id){closeSheet();const ok=await ask({title:'Delete “'+esc(S.maps[id].name)+'”?',msg:'All its points, shapes and checks will be gone. Make a backup file first if you might need it.',ok:'Delete',danger:true});
  if(ok){delete S.maps[id];if(!Object.keys(S.maps).length)S.maps.m1=newMap('My first map');if(!S.maps[S.current])S.current=Object.keys(S.maps)[0];save();ui.mode='idle';ui.sel=null;redraw();fit();renderPanel();toast('Map deleted')}else mapsSheet()}
 
-function methodWords(p){const m=p.m,d=(v,k)=>`${fmt(num(v),2)} ${DUNITS[m.dunit]||''}${k&&m[k+'Son']&&num(m[k+'S'])>0?` (on a ${fmt(num(m[k+'S']),2)}-${m.slu==='deg'?'degree':m.slu==='fingers'?'finger':'fist'} slope)`:''}`,a=v=>m.aunit==='clock'?`${fmt(num(v),2)} o’clock`:`${fmt(num(v),2)} ${AUNITS[m.aunit]||''}`;
+function methodWords(p){const m=p.m,d=(v,k)=>`${fmt(num(v),2)} ${DUNITS[m.dunit]||''}${k&&m[k+'Son']&&num(m[k+'S'])>0?` (on a ${fmt(num(m[k+'S']),2)}-${m.slu==='deg'?'degree':m.slu==='fingers'?'finger':'fist'} slope)`:''}${k&&m[k+'Ph']?' (phone tilt)':''}`,a=v=>m.aunit==='clock'?`${fmt(num(v),2)} o’clock`:`${fmt(num(v),2)} ${AUNITS[m.aunit]||''}`;
  switch(p.method){case'origin':return'Start point — all positions are measured from here.';
  case'walk':return`From <b>${esc(nameOf(m.from))}</b>, facing ${m.face==='N'?'north':'<b>'+esc(nameOf(m.face))+'</b>'}, ${m.turn==='S'?'straight on':m.aunit==='clock'?'turned to '+a(m.amt):'turned '+(m.turn==='L'?'left ':'right ')+a(m.amt)}, walked ${d(m.dist,'dist')}.`;
  case'twodist':return`${d(m.da,'da')} from <b>${esc(nameOf(m.a))}</b> and ${d(m.db,'db')} from <b>${esc(nameOf(m.b))}</b>, on the ${m.side==='L'?'left':'right'}.`;
@@ -961,7 +986,7 @@ function seg(k,o,lab){const v=ui.form.m[k];return `${lab?`<label>${lab}</label>`
 function nIn(k,lab,uk,units,ph){const f=ui.form.m;return `<label>${lab}</label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(f[k])}" placeholder="${ph||''}">${uk?`<select data-k="${uk}">${opts(units,f[uk])}</select>`:''}</div>`}
 function distField(k,lab,unit,ph){const m=ui.form.m,on=m[k+'Son'];
  return `<div><label>${lab}</label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(m[k])}" placeholder="${ph||''}">${unit?`<select data-k="dunit">${opts(DUNITS,m.dunit)}</select>`:''}</div>
- ${on?`<div class="slope"><label>⛰ How steep? <span class="muted">(up or down)</span></label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}S" value="${esc(m[k+'S'])}" placeholder="e.g. 1"><select data-k="slu">${opts({fists:'fists',fingers:'fingers',deg:'degrees'},m.slu||'fists')}</select></div><button type="button" class="slopebtn" data-slope="${k}">✕ It’s flat after all</button></div>`:`<button type="button" class="slopebtn" data-slope="${k}">⛰ Ground slopes here?</button>`}</div>`}
+ ${on?`<div class="slope"><label>⛰ How steep? <span class="muted">(up or down)</span></label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}S" value="${esc(m[k+'S'])}" placeholder="e.g. 1"><select data-k="slu">${opts({fists:'fists',fingers:'fingers',deg:'degrees'},m.slu||'fists')}</select></div><button type="button" class="slopebtn" data-slope="${k}">✕ It’s flat after all</button></div>`:''}<div class="fieldlinks">${phoneOK()&&!on?`<button type="button" class="slopebtn" data-phone="${k}">📱 Measure with phone</button>`:''}${on?'':`<button type="button" class="slopebtn" data-slope="${k}">⛰ Ground slopes here?</button>`}${m[k+'Ph']?'<span class="small muted" style="padding-top:8px">· from phone tilt</span>':''}</div></div>`}
 function formHTML(){const f=ui.form,m=M();
  if(!f.method){const n=availPts().length;
   return `<div class="card"><div class="formhead"><h3>How did you measure it?</h3><button class="icon" onclick="cancelForm()" title="Close">✕</button></div><p class="muted small">Pick what you did outdoors. Not sure? Use <b>Two distances</b>.</p><div class="methods">${METHODS.map(x=>`<button class="method" onclick="pickMethod('${x.k}')" ${n<x.need?'disabled':''}><span class="emo">${x.e}</span><span><b>${x.t}${x.best?'<span class="badge">Easiest</span>':''}</b><span class="muted small">${x.d}${n<x.need?' (needs '+x.need+' points first)':''}</span></span></button>`).join('')}</div></div>`}
@@ -1001,7 +1026,7 @@ function formHTML(){const f=ui.form,m=M();
 function bindForm(){const el=$('#panel');
  const after=()=>ui.mode==='add'?updatePreview():checkPreview();
  el.oninput=e=>{const t=e.target;if(!ui.form)return;
-  if(t.dataset.k){const k=t.dataset.k;ui.form.m[k]=t.value;
+  if(t.dataset.k){const k=t.dataset.k;ui.form.m[k]=t.value;if(t.tagName==='INPUT')delete ui.form.m[k+'Ph'];
    if(t.tagName==='SELECT'){const ks=pickKeys();if(ks.includes(k))ui.pick=(ks.indexOf(k)+1)%ks.length;renderPanel()}
    after()}
   else if(t.dataset.f)ui.form[t.dataset.f]=t.value};
@@ -1009,6 +1034,7 @@ function bindForm(){const el=$('#panel');
  el.onclick=e=>{const lab=e.target.closest('[data-pk]');if(lab&&e.target.tagName!=='SELECT'){ui.pick=pickKeys().indexOf(lab.dataset.pk);renderPanel();redraw();return}
   const b=e.target.closest('button');if(!b)return;const sg=b.closest('.seg');
   if(sg&&sg.dataset.k){if(sg.dataset.k==='ctype'){ui.check.type=b.dataset.v;ui.pick=0}else ui.form.m[sg.dataset.k]=b.dataset.v;renderPanel();after();return}
+  if(b.dataset.phone){openPhone('measure',b.dataset.phone);return}
   if(b.dataset.slope){const k=b.dataset.slope;ui.form.m[k+'Son']=!ui.form.m[k+'Son'];renderPanel();after();return}
   if(b.dataset.icon){ui.form.icon=b.dataset.icon;el.querySelectorAll('[data-icon]').forEach(x=>x.classList.toggle('on',x===b))}};
 }
@@ -1102,13 +1128,13 @@ function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toas
  const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const r2=v=>isFinite(v)?fmt(v,2):'';
  const rows=[['Map',m.name],['Exported',new Date().toLocaleString()],['1 step (metres)',k.stepM?fmt(k.stepM,3):'unknown (height not entered)'],['Steps per rope',fmt(k.spr,2)],['1 fist (degrees)',fmt(k.fistDeg,2)],[],['POINTS'],
-  ['#','Name','Symbol','Method','Point A','Point B / facing','Value 1','Value 2','Distance unit','Turn','Angle unit','Side','Slope 1','Slope 2','Slope unit','Flat dist 1 (steps)','Flat dist 2 (steps)','East (steps)','North (steps)','East (m)','North (m)','Warning','Date observed','Notes']];
+  ['#','Name','Symbol','Method','Point A','Point B / facing','Value 1','Value 2','Distance unit','Turn','Angle unit','Side','Slope 1','Slope 2','Slope unit','Phone tilt used','Flat dist 1 (steps)','Flat dist 2 (steps)','East (steps)','North (steps)','East (m)','North (m)','Warning','Date observed','Notes']];
  m.points.forEach((p,i)=>{const mm=p.m,c=Pp[p.id];let A='',B='',v1='',v2='',turn='',side='',s1='',s2='',h1='',h2='';const ks={walk:['dist'],twodist:['da','db'],offset:['along','off'],twoangle:['aa','ab']}[p.method]||[];
   if(p.method==='walk'){A=nameOf(mm.from);B=mm.face==='N'?'North':nameOf(mm.face);turn=mm.turn==='S'?'straight':(mm.turn==='L'?'left ':'right ')+mm.amt}
   else if(p.method!=='origin'){A=nameOf(mm.a);B=nameOf(mm.b);side=mm.side==='L'?'left':'right'}
   if(ks[0])v1=mm[ks[0]];if(ks[1])v2=mm[ks[1]];
   if(p.method!=='twoangle'&&p.method!=='origin'){const sl=x=>mm[x+'Son']&&num(mm[x+'S'])>0?mm[x+'S']:'';s1=sl(ks[0]);s2=ks[1]?sl(ks[1]):'';const H=x=>{try{return r2(hd(mm,x))}catch(e){return''}};h1=H(ks[0]);h2=ks[1]?(mm[ks[1]]===''?'0':H(ks[1])):''}
-  rows.push([i+1,p.name,p.icon,METHOD_NAMES[p.method],A,B,v1,v2,p.method==='twoangle'||p.method==='origin'?'':DUNITS[mm.dunit]||'',turn,AUNITS[mm.aunit]||'',side,s1,s2,(s1||s2)?(mm.slu||'fists'):'',h1,h2,c?r2(c.x):'',c?r2(c.y):'',c&&k.stepM?r2(c.x*k.stepM):'',c&&k.stepM?r2(c.y*k.stepM):'',c?(c.warn||''):'could not be placed',p.date||'',p.note||''])});
+  rows.push([i+1,p.name,p.icon,METHOD_NAMES[p.method],A,B,v1,v2,p.method==='twoangle'||p.method==='origin'?'':DUNITS[mm.dunit]||'',turn,AUNITS[mm.aunit]||'',side,s1,s2,(s1||s2)?(mm.slu||'fists'):'',ks.filter(x=>mm[x+'Ph']).length?'yes ('+ks.map((x,j)=>mm[x+'Ph']?j+1:0).filter(Boolean).join(', ')+')':'',h1,h2,c?r2(c.x):'',c?r2(c.y):'',c&&k.stepM?r2(c.x*k.stepM):'',c&&k.stepM?r2(c.y*k.stepM):'',c?(c.warn||''):'could not be placed',p.date||'',p.note||''])});
  rows.push([],['SHAPES'],['Name','Type','Corners','Length / perimeter (steps)','Length / perimeter (m)','Area (sq steps)','Area (m²)','Area (cents)']);
  m.features.forEach(f=>{const pr=PRESETS[f.preset],pts=f.pts.map(id=>Pp[id]).filter(Boolean),{len,area}=shapeNums(pr,pts),sm=k.stepM;
   rows.push([f.name,pr.label,f.pts.map(nameOf).join(' > '),r2(len),sm?r2(len*sm):'',area!=null?r2(area):'',area!=null&&sm?r2(area*sm*sm):'',area!=null&&sm?fmt(area*sm*sm/40.4686,3):''])});
@@ -1119,6 +1145,57 @@ function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toas
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.map||!Array.isArray(d.map.points))throw 0;const id='m'+Date.now();d.map.nid=d.map.nid||999;d.map.features=d.map.features||[];d.map.checks=d.map.checks||[];S.maps[id]=d.map;S.current=id;
   if(d.calib&&await ask({title:'Load body numbers too?',msg:'This backup also has step and fist numbers. Use them instead of the ones on this phone? (Say yes if the same person measured.)',ok:'Yes, load them'}))S.calib=Object.assign(S.calib,d.calib);
   save();ui.mode='idle';redraw();fit();renderPanel();toast('Opened “'+d.map.name+'”')}catch(x){ask({title:'Can’t open this file',msg:'It is not a Walk & Map backup file.',cancel:false})}};r.readAsText(f);e.target.value=''};
+
+/* ---------- phone tilt distance ---------- */
+const PH={buf:[],listening:false,stream:null,raf:0,mode:null,key:null,caps:[],t0:0};
+function phoneOK(){return(('ontouchstart' in window)||navigator.maxTouchPoints>0)&&typeof DeviceOrientationEvent!=='undefined'}
+function onOri(e){if(e.beta==null)return;const t=performance.now();PH.buf.push({t,b:e.beta,g:e.gamma||0});while(PH.buf.length&&t-PH.buf[0].t>900)PH.buf.shift()}
+async function startTilt(){
+ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){let r;try{r=await DeviceOrientationEvent.requestPermission()}catch(e){r='denied'}
+  if(r!=='granted')throw'The phone did not allow motion-sensor access. On iPhone: Settings → Safari → Motion & Orientation Access, turn it on, then try again.'}
+ if(!PH.listening){window.addEventListener('deviceorientation',onOri);PH.listening=true}}
+function tiltNow(){const b=PH.buf;if(b.length<3||performance.now()-b[b.length-1].t>500)return null;let s=0,g=0,mn=1e9,mx=-1e9;for(const x of b){s+=x.b;g+=x.g;mn=Math.min(mn,x.b);mx=Math.max(mx,x.b)}return{beta:s/b.length,gamma:g/b.length,shake:mx-mn}}
+function phoneH(){const c=S.calib;if(num(c.phoneH)>0)return{h:num(c.phoneH),est:false};const k=cal();if(k.h&&k.stepM)return{h:0.9*k.h/k.stepM,est:true};return null}
+function stopPhone(){cancelAnimationFrame(PH.raf);PH.raf=0;if(PH.stream){PH.stream.getTracks().forEach(t=>t.stop());PH.stream=null}if(PH.listening){window.removeEventListener('deviceorientation',onOri);PH.listening=false;PH.buf=[]}}
+async function openPhone(mode,key){
+ try{await startTilt()}catch(e){ask({title:'Phone sensors not available',msg:esc(e),cancel:false});return}
+ PH.mode=mode;PH.key=key;PH.caps=[];PH.t0=performance.now();
+ const H=phoneH(),u=mode==='measure'?ui.form.m.dunit:'spans';
+ sheet(`<h3>📱 ${mode==='calib'?'Calibrate phone height':'Measure distance by tilting'}</h3>
+ ${mode==='calib'?`<label>Known distance from your toes to the marker</label><div class="iu"><input type="number" inputmode="decimal" step="any" id="phKnown" placeholder="e.g. 2"><select id="phKnownU">${opts(DUNITS,'spans')}</select></div>`:
+  (!H?`<div class="warnbox">Calibrate first (Calibrate tab → E) so the phone knows how high you hold it. Until then, nothing can be measured.</div>`:H.est?`<div class="warnbox">Using a rough guess of how high you hold the phone. Calibrate (Calibrate tab → E) for good accuracy.</div>`:'')}
+ <div class="phcam" id="phCamBox"><video id="phVid" playsinline muted autoplay></video><div class="cross"></div><div class="phread" id="phRead">Starting the tilt sensor…</div></div>
+ <p id="phNoCam" class="muted small" style="display:none">📷 Camera not available — sight along the <b>top edge</b> of the phone instead, like aiming along a stick.</p>
+ <ol class="small" style="padding-left:20px;margin:10px 0"><li>Stand ${mode==='calib'?'with your toes at the start':'at the known point'}. Hold the phone <b>upright</b> at eye height, same way every time.</li><li>Tilt it down so the cross sits exactly where the ${mode==='calib'?'marker':'object'} <b>touches the ground</b>.</li><li>Hold still and tap <b>Capture</b>. Do it 2–3 times.</li></ol>
+ <div class="chips" id="phCaps"><span class="muted small">No captures yet</span></div>
+ <div class="actions"><button class="btn" id="phCap">📍 Capture</button><button class="btn ghost" id="phUse" disabled>${mode==='calib'?'Save':'Use'}</button></div>
+ <p class="muted small" style="margin-top:10px">Best on flat, level ground at 2–6 m. Beyond that, small tilt errors grow quickly.</p>`);
+ $('#phCap').onclick=phCapture;$('#phUse').onclick=phUse;
+ startCam();phLoop();
+}
+async function startCam(){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;PH.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#phVid');if(!v){stopPhone();return}v.srcObject=PH.stream;await v.play().catch(()=>{});$('#phCamBox').classList.add('cam')}catch(e){const n=$('#phNoCam');if(n)n.style.display='block';const b=$('#phCamBox');if(b)b.classList.add('nocam')}}
+function phDist(beta){const H=phoneH();if(!H||beta>=87||beta<=3)return NaN;return H.h*Math.tan(beta*DEG)}
+function phLoop(){const el=$('#phRead');if(!el){stopPhone();return}
+ const t=tiltNow();let txt;
+ if(!t)txt=performance.now()-PH.t0>3000?'No tilt readings. This browser may not give sensor data — open the app from its web link in Chrome or Safari.':'Starting the tilt sensor…';
+ else if(Math.abs(t.gamma)>25)txt='Hold the phone upright (not turned sideways)';
+ else if(t.beta>=87)txt='Tilt down — aim at the ground spot';
+ else if(t.beta<=3)txt='Too steep — step back a little';
+ else{const down=90-t.beta,steady=t.shake<0.8?'<span style="color:#7fe0a8">steady ✓</span>':'hold still…';
+  if(PH.mode==='calib'){const kd=toSteps($('#phKnown')&&$('#phKnown').value,$('#phKnownU')&&$('#phKnownU').value);txt=`<b>${fmt(down)}° down</b> · ${steady}`+(kd>0?`<br><span class="small">phone height ≈ ${fmt(kd/Math.tan(t.beta*DEG),2)} steps</span>`:'')}
+  else{const d=phDist(t.beta);txt=isFinite(d)?`<b style="font-size:1.3rem">${fmt(fromSteps(d,ui.form.m.dunit),2)} ${DUNITS[ui.form.m.dunit]}</b>${ui.form.m.dunit!=='steps'?' · '+fmt(d)+' steps':''}<br><span class="small">${fmt(down)}° down · ${steady}</span>`:`${fmt(down)}° down · calibrate first`}}
+ el.innerHTML=txt;PH.raf=requestAnimationFrame(phLoop)}
+function phCapture(){const t=tiltNow();if(!t||t.beta>=87||t.beta<=3||Math.abs(t.gamma)>25){toast('Aim at the ground spot first');return}
+ if(t.shake>1.2){toast('Hold still and capture again');return}
+ if(PH.mode==='measure'&&!isFinite(phDist(t.beta))){toast('Calibrate first');return}
+ PH.caps.push(t.beta);const u=PH.mode==='measure'?ui.form.m.dunit:null;
+ $('#phCaps').innerHTML=PH.caps.map((b,i)=>`<span class="chip">${i+1}. ${PH.mode==='measure'?fmt(fromSteps(phDist(b),u),2)+' '+DUNITS[u]:fmt(90-b)+'°'}</span>`).join('')+(PH.caps.length>1&&PH.mode==='measure'?`<span class="chip" style="background:var(--acc2)">avg ${fmt(fromSteps(PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,u),2)}</span>`:'');
+ $('#phUse').disabled=false;if(navigator.vibrate)navigator.vibrate(30)}
+function phUse(){if(!PH.caps.length)return;
+ if(PH.mode==='calib'){const kd=toSteps($('#phKnown').value,$('#phKnownU').value);if(!(kd>0)){toast('Enter the known distance first');return}
+  const h=PH.caps.reduce((a,b)=>a+kd/Math.tan(b*DEG),0)/PH.caps.length;S.calib.phoneH=String(+h.toFixed(3));save();closeSheet();calOut();toast('Phone height saved');return}
+ const d=PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,m=ui.form.m,k=PH.key;
+ m[k]=String(+fromSteps(d,m.dunit).toFixed(2));m[k+'Ph']=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();toast('Distance filled in from the phone')}
 
 /* ---------- demo ---------- */
 function loadDemo(){const m=newMap('Example: house plot');let i=1;const add=(name,icon,method,mm,note)=>{const id='p'+(i++);m.points.push({id,name,icon,method,m:mm,note:note||'',date:today()});return id};
