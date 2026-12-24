@@ -515,7 +515,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
   <h3>📱 E. Phone tilt distance (optional)</h3>
   <p>On a phone, the app can measure short distances (2–6 m) on flat ground: you aim the camera at the spot where an object touches the ground, and the tilt angle gives the distance. First teach it how high you hold the phone:</p>
   <ol>
-   <li>Put a stone or stick on flat ground at a known distance from your toes — for example <b>2 arm spans</b>, measured with your rope.</li>
+   <li>Put a stone or stick on flat ground at a known distance <b>in metres</b> from your toes — for example <b>2 m</b>. No tape? Count floor tiles of a known size (many tiles are 60 cm), or lay A4 sheets end to end lengthwise (29.7 cm each).</li>
    <li>Tap <b>Calibrate</b>, stand with your toes at the start, hold the phone upright at eye height and aim the cross at the marker. Capture 2–3 times and save.</li>
   </ol>
   <div id="phoneOut"></div>
@@ -738,7 +738,7 @@ function calOut(){
  $('#runOut').innerHTML=r;
  $('#ropeOut').innerHTML=k.h?`<div class="okbox">Rope ≈ ${fmt(k.h*k.spans)} m · Your step ≈ ${fmt(k.stepM*100,0)} cm${k.runs?'':' (estimated from height — do the rope walks for a better number)'}</div>`:'<p class="muted">Without height the map is in steps. That is perfectly fine for a map — it just has no metres.</p>';
  $('#fistOut').innerHTML=`<div class="out">1 fist ≈ ${fmt(k.fistDeg)}° · 1 finger ≈ ${fmt(k.fingerDeg)}°</div>`+(k.fistCal?'':'<p class="muted">Using the typical value until you measure.</p>');
- {const H=phoneH(),po=$('#phoneOut');if(po)po.innerHTML=!phoneOK()?'<div class="warnbox">Open this app on a phone (from its web link) to use this.</div>':H&&!H.est?`<div class="okbox">✅ Calibrated: you hold the phone ≈ ${fmt(H.h,2)} steps${k.stepM?' ('+fmt(H.h*k.stepM*100,0)+' cm)':''} above the ground.</div>`:'<p class="muted">Not calibrated yet.</p>';const cb=$('#phCalBtn');if(cb)cb.style.display=phoneOK()?'':'none'}
+ {const H=phoneH(),po=$('#phoneOut');if(po)po.innerHTML=!phoneOK()?'<div class="warnbox">Open this app on a phone (from its web link) to use this.</div>':H&&!H.est?`<div class="okbox">✅ Calibrated: you hold the phone ≈ ${fmt(H.h,2)} m above the ground.</div>`:'<p class="muted">Not calibrated yet.</p>';const cb=$('#phCalBtn');if(cb)cb.style.display=phoneOK()?'':'none'}
  $('#jumpOut').innerHTML=`<div class="out">Your thumb-jump number: × ${fmt(k.ratio)}</div>`;
  $('#calSummary').innerHTML=`<h3>📋 Your body numbers</h3><div class="kv">
   <div>Steps per rope</div><div>${fmt(k.spr)} ${k.sprEst?'<span class="muted">(guess)</span>':''}</div>
@@ -1044,8 +1044,8 @@ function updatePreview(){const f=ui.form;if(!f||!f.method){ui.preview=null;redra
  try{const Pb={};availPts().forEach(p=>Pb[p.id]=P[p.id]);pos=solve(f.method,f.m,Pb)}catch(e){err=String(e)}
  ui.preview={method:f.method,m:f.m,pos};redraw();
  if(pos&&!inView(pos))fit();
- const sl=slopeNote(f.m,DKEYS[f.method]||[]);
- if(msg)msg.innerHTML=err?`<div class="muted small" style="margin-top:12px">✍️ ${esc(err)}</div>`:`<div class="okbox" style="margin-top:12px">🟠 The new point is shown in orange on the map.${f.method==='origin'?'':' Does it look right?'}${sl.length?'<br>⛰ Slope corrected: '+sl.join(' · '):''}</div>${pos.warn?`<div class="warnbox">${pos.warn}</div>`:''}`;
+ const sl=slopeNote(f.m,DKEYS[f.method]||[]);const uw=f.m.dunit==='m'&&!cal().stepM?'<div class="warnbox">The map is drawn in steps and the app doesn’t know your step length yet, so metres are converted with a guess (1 step ≈ 0.7 m). If this map mixes metres with steps, they won’t line up properly until you enter your height and walk the rope in the Calibrate tab. If you use only metres, the map’s shape is correct.</div>':'';
+ if(msg)msg.innerHTML=err?`<div class="muted small" style="margin-top:12px">✍️ ${esc(err)}</div>`:`<div class="okbox" style="margin-top:12px">🟠 The new point is shown in orange on the map.${f.method==='origin'?'':' Does it look right?'}${sl.length?'<br>⛰ Slope corrected: '+sl.join(' · '):''}</div>${pos.warn?`<div class="warnbox">${pos.warn}</div>`:''}${uw}`;
  const sb=$('#saveBtn');if(sb)sb.disabled=!!err;
 }
 function inView(p){const x=cv.clientWidth/2+(p.x-view.cx)*view.s,y=cv.clientHeight/2-(p.y-view.cy)*view.s;return x>10&&y>10&&x<cv.clientWidth-10&&y<cv.clientHeight-60}
@@ -1155,14 +1155,16 @@ async function startTilt(){
   if(r!=='granted')throw'The phone did not allow motion-sensor access. On iPhone: Settings → Safari → Motion & Orientation Access, turn it on, then try again.'}
  if(!PH.listening){window.addEventListener('deviceorientation',onOri);PH.listening=true}}
 function tiltNow(){const b=PH.buf;if(b.length<3||performance.now()-b[b.length-1].t>500)return null;let s=0,g=0,mn=1e9,mx=-1e9;for(const x of b){s+=x.b;g+=x.g;mn=Math.min(mn,x.b);mx=Math.max(mx,x.b)}return{beta:s/b.length,gamma:g/b.length,shake:mx-mn}}
-function phoneH(){const c=S.calib;if(num(c.phoneH)>0)return{h:num(c.phoneH),est:false};const k=cal();if(k.h&&k.stepM)return{h:0.9*k.h/k.stepM,est:true};return null}
+function phoneH(){const c=S.calib,k=cal();if(num(c.phoneHm)>0)return{h:num(c.phoneHm),est:false};if(num(c.phoneH)>0&&k.stepM)return{h:num(c.phoneH)*k.stepM,est:false};if(k.h)return{h:0.9*k.h,est:true};return null}
+function formDistKeys(){return ui.mode==='add'?(DKEYS[ui.form.method]||[]):ui.check?(ui.check.type==='dist'?['d']:['dist']):[]}
+function mTxt(d){const k=cal();return `${fmt(d,2)} m`+(k.stepM?` · ≈ ${fmt(d/k.stepM)} steps`:'')}
 function stopPhone(){cancelAnimationFrame(PH.raf);PH.raf=0;if(PH.stream){PH.stream.getTracks().forEach(t=>t.stop());PH.stream=null}if(PH.listening){window.removeEventListener('deviceorientation',onOri);PH.listening=false;PH.buf=[]}}
 async function openPhone(mode,key){
  try{await startTilt()}catch(e){ask({title:'Phone sensors not available',msg:esc(e),cancel:false});return}
  PH.mode=mode;PH.key=key;PH.caps=[];PH.t0=performance.now();
- const H=phoneH(),u=mode==='measure'?ui.form.m.dunit:'spans';
+ const H=phoneH();
  sheet(`<h3>📱 ${mode==='calib'?'Calibrate phone height':'Measure distance by tilting'}</h3>
- ${mode==='calib'?`<label>Known distance from your toes to the marker</label><div class="iu"><input type="number" inputmode="decimal" step="any" id="phKnown" placeholder="e.g. 2"><select id="phKnownU">${opts(DUNITS,'spans')}</select></div>`:
+ ${mode==='calib'?`<label>Known distance from your toes to the marker, in metres</label><input type="number" inputmode="decimal" step="any" id="phKnown" placeholder="e.g. 2"><p class="muted small">No tape? Count floor tiles of known size (e.g. 60 cm tiles: 3 tiles + 1/3 = 2 m), or lay A4 sheets end to end lengthwise (29.7 cm each).</p>`:
   (!H?`<div class="warnbox">Calibrate first (Calibrate tab → E) so the phone knows how high you hold it. Until then, nothing can be measured.</div>`:H.est?`<div class="warnbox">Using a rough guess of how high you hold the phone. Calibrate (Calibrate tab → E) for good accuracy.</div>`:'')}
  <div class="phcam" id="phCamBox"><video id="phVid" playsinline muted autoplay></video><div class="cross"></div><div class="phread" id="phRead">Starting the tilt sensor…</div></div>
  <p id="phNoCam" class="muted small" style="display:none">📷 Camera not available — sight along the <b>top edge</b> of the phone instead, like aiming along a stick.</p>
@@ -1182,20 +1184,21 @@ function phLoop(){const el=$('#phRead');if(!el){stopPhone();return}
  else if(t.beta>=87)txt='Tilt down — aim at the ground spot';
  else if(t.beta<=3)txt='Too steep — step back a little';
  else{const down=90-t.beta,steady=t.shake<0.8?'<span style="color:#7fe0a8">steady ✓</span>':'hold still…';
-  if(PH.mode==='calib'){const kd=toSteps($('#phKnown')&&$('#phKnown').value,$('#phKnownU')&&$('#phKnownU').value);txt=`<b>${fmt(down)}° down</b> · ${steady}`+(kd>0?`<br><span class="small">phone height ≈ ${fmt(kd/Math.tan(t.beta*DEG),2)} steps</span>`:'')}
-  else{const d=phDist(t.beta);txt=isFinite(d)?`<b style="font-size:1.3rem">${fmt(fromSteps(d,ui.form.m.dunit),2)} ${DUNITS[ui.form.m.dunit]}</b>${ui.form.m.dunit!=='steps'?' · '+fmt(d)+' steps':''}<br><span class="small">${fmt(down)}° down · ${steady}</span>`:`${fmt(down)}° down · calibrate first`}}
+  if(PH.mode==='calib'){const kd=num($('#phKnown')&&$('#phKnown').value);txt=`<b>${fmt(down)}° down</b> · ${steady}`+(kd>0?`<br><span class="small">phone height ≈ ${fmt(kd/Math.tan(t.beta*DEG),2)} m</span>`:'')}
+  else{const d=phDist(t.beta);txt=isFinite(d)?`<b style="font-size:1.4rem">${fmt(d,2)} m</b><br><span class="small">${fmt(down)}° down · ${steady}</span>`:`${fmt(down)}° down · calibrate first`}}
  el.innerHTML=txt;PH.raf=requestAnimationFrame(phLoop)}
 function phCapture(){const t=tiltNow();if(!t||t.beta>=87||t.beta<=3||Math.abs(t.gamma)>25){toast('Aim at the ground spot first');return}
  if(t.shake>1.2){toast('Hold still and capture again');return}
  if(PH.mode==='measure'&&!isFinite(phDist(t.beta))){toast('Calibrate first');return}
- PH.caps.push(t.beta);const u=PH.mode==='measure'?ui.form.m.dunit:null;
- $('#phCaps').innerHTML=PH.caps.map((b,i)=>`<span class="chip">${i+1}. ${PH.mode==='measure'?fmt(fromSteps(phDist(b),u),2)+' '+DUNITS[u]:fmt(90-b)+'°'}</span>`).join('')+(PH.caps.length>1&&PH.mode==='measure'?`<span class="chip" style="background:var(--acc2)">avg ${fmt(fromSteps(PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,u),2)}</span>`:'');
+ PH.caps.push(t.beta);
+ $('#phCaps').innerHTML=PH.caps.map((b,i)=>`<span class="chip">${i+1}. ${PH.mode==='measure'?fmt(phDist(b),2)+' m':fmt(90-b)+'°'}</span>`).join('')+(PH.caps.length>1&&PH.mode==='measure'?`<span class="chip" style="background:var(--acc2)">avg ${fmt(PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,2)} m</span>`:'');
  $('#phUse').disabled=false;if(navigator.vibrate)navigator.vibrate(30)}
 function phUse(){if(!PH.caps.length)return;
- if(PH.mode==='calib'){const kd=toSteps($('#phKnown').value,$('#phKnownU').value);if(!(kd>0)){toast('Enter the known distance first');return}
-  const h=PH.caps.reduce((a,b)=>a+kd/Math.tan(b*DEG),0)/PH.caps.length;S.calib.phoneH=String(+h.toFixed(3));save();closeSheet();calOut();toast('Phone height saved');return}
- const d=PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,m=ui.form.m,k=PH.key;
- m[k]=String(+fromSteps(d,m.dunit).toFixed(2));m[k+'Ph']=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();toast('Distance filled in from the phone')}
+ if(PH.mode==='calib'){const kd=num($('#phKnown').value);if(!(kd>0)){toast('Enter the known distance in metres first');return}
+  const h=PH.caps.reduce((a,b)=>a+kd/Math.tan(b*DEG),0)/PH.caps.length;S.calib.phoneHm=String(+h.toFixed(3));delete S.calib.phoneH;save();closeSheet();calOut();toast('Phone height saved: '+fmt(h,2)+' m');return}
+ const d=PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,m=ui.form.m,k=PH.key;let sw=false;
+ if(m.dunit!=='m'){formDistKeys().forEach(x=>{if(x!==k&&isFinite(num(m[x])))m[x]=String(+fromSteps(toSteps(m[x],m.dunit),'m').toFixed(2))});m.dunit='m';sw=true}
+ m[k]=String(+d.toFixed(2));m[k+'Ph']=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();toast('Filled in '+fmt(d,2)+' m from the phone'+(sw?' (units switched to metres)':''))}
 
 /* ---------- demo ---------- */
 function loadDemo(){const m=newMap('Example: house plot');let i=1;const add=(name,icon,method,mm,note)=>{const id='p'+(i++);m.points.push({id,name,icon,method,m:mm,note:note||'',date:today()});return id};
