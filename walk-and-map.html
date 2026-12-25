@@ -465,6 +465,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
     <li>Find “level”: hold a clear plastic bottle, half full of water, on its side at eye level. Sight along the water surface — that is level.</li>
     <li>Arm straight, put the bottom of your fist on the level line and count fists (or fingers) up or down to the helper’s eyes. That is the slope.</li>
     <li>In the app, tap <b>“⛰ Ground slopes here?”</b> under the distance and type it in.</li>
+    <li><b>Have a phone?</b> Tap <b>“📱 Measure slope with phone”</b> there instead: lay the phone flat on a straight stick along the slope, or aim its camera at the helper’s eyes. It reads the angle for you.</li>
    </ol>
    <table>
     <tr><th>Slope</th><th>Flat distance is shorter by</th></tr>
@@ -931,7 +932,7 @@ async function renameMap(id){closeSheet();const n=await ask({title:'Rename map',
 async function deleteMap(id){closeSheet();const ok=await ask({title:'Delete “'+esc(S.maps[id].name)+'”?',msg:'All its points, shapes and checks will be gone. Make a backup file first if you might need it.',ok:'Delete',danger:true});
  if(ok){delete S.maps[id];if(!Object.keys(S.maps).length)S.maps.m1=newMap('My first map');if(!S.maps[S.current])S.current=Object.keys(S.maps)[0];save();ui.mode='idle';ui.sel=null;redraw();fit();renderPanel();toast('Map deleted')}else mapsSheet()}
 
-function methodWords(p){const m=p.m,d=(v,k)=>`${fmt(num(v),2)} ${DUNITS[m.dunit]||''}${k&&m[k+'Son']&&num(m[k+'S'])>0?` (on a ${fmt(num(m[k+'S']),2)}-${m.slu==='deg'?'degree':m.slu==='fingers'?'finger':'fist'} slope)`:''}${k&&m[k+'Ph']?' (phone tilt)':''}`,a=v=>m.aunit==='clock'?`${fmt(num(v),2)} o’clock`:`${fmt(num(v),2)} ${AUNITS[m.aunit]||''}`;
+function methodWords(p){const m=p.m,d=(v,k)=>`${fmt(num(v),2)} ${DUNITS[m.dunit]||''}${k&&m[k+'Son']&&num(m[k+'S'])>0?` (on a ${fmt(num(m[k+'S']),2)}-${m.slu==='deg'?'degree':m.slu==='fingers'?'finger':'fist'} slope${m[k+'SPh']?', by phone':''})`:''}${k&&m[k+'Ph']?' (phone tilt)':''}`,a=v=>m.aunit==='clock'?`${fmt(num(v),2)} o’clock`:`${fmt(num(v),2)} ${AUNITS[m.aunit]||''}`;
  switch(p.method){case'origin':return'Start point — all positions are measured from here.';
  case'walk':return`From <b>${esc(nameOf(m.from))}</b>, facing ${m.face==='N'?'north':'<b>'+esc(nameOf(m.face))+'</b>'}, ${m.turn==='S'?'straight on':m.aunit==='clock'?'turned to '+a(m.amt):'turned '+(m.turn==='L'?'left ':'right ')+a(m.amt)}${m.compass?' (compass)':''}, walked ${d(m.dist,'dist')}.`;
  case'twodist':return`${d(m.da,'da')} from <b>${esc(nameOf(m.a))}</b> and ${d(m.db,'db')} from <b>${esc(nameOf(m.b))}</b>, on the ${m.side==='L'?'left':'right'}.`;
@@ -986,7 +987,7 @@ function seg(k,o,lab){const v=ui.form.m[k];return `${lab?`<label>${lab}</label>`
 function nIn(k,lab,uk,units,ph){const f=ui.form.m;return `<label>${lab}</label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(f[k])}" placeholder="${ph||''}">${uk?`<select data-k="${uk}">${opts(units,f[uk])}</select>`:''}</div>`}
 function distField(k,lab,unit,ph){const m=ui.form.m,on=m[k+'Son'];
  return `<div><label>${lab}</label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(m[k])}" placeholder="${ph||''}">${unit?`<select data-k="dunit">${opts(DUNITS,m.dunit)}</select>`:''}</div>
- ${on?`<div class="slope"><label>⛰ How steep? <span class="muted">(up or down)</span></label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}S" value="${esc(m[k+'S'])}" placeholder="e.g. 1"><select data-k="slu">${opts({fists:'fists',fingers:'fingers',deg:'degrees'},m.slu||'fists')}</select></div><button type="button" class="slopebtn" data-slope="${k}">✕ It’s flat after all</button></div>`:''}<div class="fieldlinks">${phoneOK()&&!on?`<button type="button" class="slopebtn" data-phone="${k}">📱 Measure with phone</button>`:''}${on?'':`<button type="button" class="slopebtn" data-slope="${k}">⛰ Ground slopes here?</button>`}${m[k+'Ph']?'<span class="small muted" style="padding-top:8px">· from phone tilt</span>':''}</div></div>`}
+ ${on?`<div class="slope"><label>⛰ How steep? <span class="muted">(up or down)</span></label><div class="iu"><input type="number" inputmode="decimal" step="any" data-k="${k}S" value="${esc(m[k+'S'])}" placeholder="e.g. 1"><select data-k="slu">${opts({fists:'fists',fingers:'fingers',deg:'degrees'},m.slu||'fists')}</select></div><div class="fieldlinks">${phoneOK()?`<button type="button" class="slopebtn" data-slopephone="${k}">📱 Measure slope with phone</button>`:''}<button type="button" class="slopebtn" data-slope="${k}">✕ It’s flat after all</button>${m[k+'SPh']?'<span class="small muted" style="padding-top:8px">· slope from phone</span>':''}</div></div>`:''}<div class="fieldlinks">${phoneOK()&&!on?`<button type="button" class="slopebtn" data-phone="${k}">📱 Measure with phone</button>`:''}${on?'':`<button type="button" class="slopebtn" data-slope="${k}">⛰ Ground slopes here?</button>`}${m[k+'Ph']?'<span class="small muted" style="padding-top:8px">· from phone tilt</span>':''}</div></div>`}
 function formHTML(){const f=ui.form,m=M();
  if(!f.method){const n=availPts().length;
   return `<div class="card"><div class="formhead"><h3>How did you measure it?</h3><button class="icon" onclick="cancelForm()" title="Close">✕</button></div><p class="muted small">Pick what you did outdoors. Not sure? Use <b>Two distances</b>.</p><div class="methods">${METHODS.map(x=>`<button class="method" onclick="pickMethod('${x.k}')" ${n<x.need?'disabled':''}><span class="emo">${x.e}</span><span><b>${x.t}${x.best?'<span class="badge">Easiest</span>':''}</b><span class="muted small">${x.d}${n<x.need?' (needs '+x.need+' points first)':''}</span></span></button>`).join('')}</div></div>`}
@@ -1037,6 +1038,7 @@ function bindForm(){const el=$('#panel');
   if(sg&&sg.dataset.k){if(sg.dataset.k==='ctype'){ui.check.type=b.dataset.v;ui.pick=0}else{ui.form.m[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='turn')delete ui.form.m.compass}renderPanel();after();return}
   if(b.dataset.phone){openPhone('measure',b.dataset.phone);return}
   if(b.dataset.compass){openCompass();return}
+  if(b.dataset.slopephone){openSlope(b.dataset.slopephone);return}
   if(b.dataset.slope){const k=b.dataset.slope;ui.form.m[k+'Son']=!ui.form.m[k+'Son'];renderPanel();after();return}
   if(b.dataset.icon){ui.form.icon=b.dataset.icon;el.querySelectorAll('[data-icon]').forEach(x=>x.classList.toggle('on',x===b))}};
 }
@@ -1135,7 +1137,7 @@ function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toas
   if(p.method==='walk'){A=nameOf(mm.from);B=mm.face==='N'?'North':nameOf(mm.face);turn=(mm.turn==='S'?'straight':(mm.turn==='L'?'left ':'right ')+mm.amt)+(mm.compass?' [compass]':'')}
   else if(p.method!=='origin'){A=nameOf(mm.a);B=nameOf(mm.b);side=mm.side==='L'?'left':'right'}
   if(ks[0])v1=mm[ks[0]];if(ks[1])v2=mm[ks[1]];
-  if(p.method!=='twoangle'&&p.method!=='origin'){const sl=x=>mm[x+'Son']&&num(mm[x+'S'])>0?mm[x+'S']:'';s1=sl(ks[0]);s2=ks[1]?sl(ks[1]):'';const H=x=>{try{return r2(hd(mm,x))}catch(e){return''}};h1=H(ks[0]);h2=ks[1]?(mm[ks[1]]===''?'0':H(ks[1])):''}
+  if(p.method!=='twoangle'&&p.method!=='origin'){const sl=x=>mm[x+'Son']&&num(mm[x+'S'])>0?mm[x+'S']+(mm[x+'SPh']?' [phone]':''):'';s1=sl(ks[0]);s2=ks[1]?sl(ks[1]):'';const H=x=>{try{return r2(hd(mm,x))}catch(e){return''}};h1=H(ks[0]);h2=ks[1]?(mm[ks[1]]===''?'0':H(ks[1])):''}
   rows.push([i+1,p.name,p.icon,METHOD_NAMES[p.method],A,B,v1,v2,p.method==='twoangle'||p.method==='origin'?'':DUNITS[mm.dunit]||'',turn,AUNITS[mm.aunit]||'',side,s1,s2,(s1||s2)?(mm.slu||'fists'):'',ks.filter(x=>mm[x+'Ph']).length?'yes ('+ks.map((x,j)=>mm[x+'Ph']?j+1:0).filter(Boolean).join(', ')+')':'',h1,h2,c?r2(c.x):'',c?r2(c.y):'',c&&k.stepM?r2(c.x*k.stepM):'',c&&k.stepM?r2(c.y*k.stepM):'',c?(c.warn||''):'could not be placed',p.date||'',p.note||''])});
  rows.push([],['SHAPES'],['Name','Type','Corners','Length / perimeter (steps)','Length / perimeter (m)','Area (sq steps)','Area (m²)','Area (cents)']);
  m.features.forEach(f=>{const pr=PRESETS[f.preset],pts=f.pts.map(id=>Pp[id]).filter(Boolean),{len,area}=shapeNums(pr,pts),sm=k.stepM;
@@ -1259,6 +1261,36 @@ function cpUse(){if(!CP.caps.length)return;const m=ui.form.m;let v=cpAvg();
  if(Math.abs(turnTo)<0.5){m.turn='S';m.amt=''}else{m.turn=turnTo>0?'R':'L';m.amt=String(+Math.abs(turnTo).toFixed(1));m.aunit='deg'}
  m.compass=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();
  toast(CP.mode==='north'?`Direction filled in: ${fmt(v,0)}° ${cardinal(v)} from north`:`Turn filled in: ${fmt(Math.abs(v),0)}° ${v>=0?'right':'left'}`)}
+
+/* ---------- phone slope angle ---------- */
+const SL={key:null,caps:[]};
+function slopeRead(t){if(!t)return null;
+ if(t.beta>45&&t.beta<135){const e=t.beta-90;return{deg:Math.abs(e),mode:'sight',txt:`${fmt(Math.abs(e))}° ${e>=0?'up':'down'}`}}
+ const tilt=Math.acos(Math.max(-1,Math.min(1,Math.cos(t.beta*DEG)*Math.cos(t.gamma*DEG))))/DEG;return{deg:tilt,mode:'flat',txt:`${fmt(tilt)}°`}}
+async function openSlope(k){
+ try{await startTilt()}catch(e){ask({title:'Phone sensors not available',msg:esc(e),cancel:false});return}
+ SL.key=k;SL.caps=[];PH.t0=performance.now();
+ sheet(`<h3>⛰ Measure the slope with the phone</h3>
+ <p class="muted small">Two ways — the app works out which one you’re using:</p>
+ <ul class="small" style="padding-left:20px;margin:8px 0"><li><b>Lay it down:</b> put a straight stick or plank on the ground along the slope and lay the phone flat on it.</li><li><b>Sight it:</b> a helper of about your height stands at the other end. Hold the phone upright at eye height and put the cross on the helper’s eyes.</li></ul>
+ <div class="phcam" id="phCamBox"><video id="phVid" playsinline muted autoplay></video><div class="cross"></div><div class="phread" id="phRead">Starting the tilt sensor…</div></div>
+ <p id="phNoCam" class="muted small" style="display:none">📷 Camera not available — for sighting, look along the top edge of the phone instead.</p>
+ <div class="chips" id="slCaps"><span class="muted small">No captures yet</span></div>
+ <div class="actions"><button class="btn" id="slCap">📍 Capture</button><button class="btn ghost" id="slUse" disabled>Use</button></div>`);
+ $('#slCap').onclick=slCapture;$('#slUse').onclick=slUse;startCam();slLoop()}
+function slLoop(){const el=$('#phRead');if(!el||!$('#slCap')){stopPhone();return}
+ const t=tiltNow(),r=slopeRead(t);let txt;
+ if(!r)txt=performance.now()-PH.t0>3000?'No tilt readings. Open the app from its web link in Chrome or Safari.':'Starting the tilt sensor…';
+ else{const steady=t.shake<0.6?'<span style="color:#7fe0a8">steady ✓</span>':'hold still…';
+  txt=`<b style="font-size:1.4rem">Slope ${r.txt}</b><br><span class="small">${r.mode==='flat'?'lying on the ground':'sighting the helper’s eyes'} · ${steady}${r.deg>=45?' · very steep!':''}</span>`}
+ el.innerHTML=txt;PH.raf=requestAnimationFrame(slLoop)}
+function slCapture(){const t=tiltNow(),r=slopeRead(t);if(!r){toast('Waiting for tilt readings');return}if(t.shake>1){toast('Hold still and capture again');return}
+ if(navigator.vibrate)navigator.vibrate(30);SL.caps.push(r.deg);
+ const avg=SL.caps.reduce((a,b)=>a+b,0)/SL.caps.length;
+ $('#slCaps').innerHTML=SL.caps.map((d,i)=>`<span class="chip">${i+1}. ${fmt(d)}°</span>`).join('')+(SL.caps.length>1?`<span class="chip" style="background:var(--acc2)">avg ${fmt(avg)}°</span>`:'');$('#slUse').disabled=false}
+function slUse(){if(!SL.caps.length)return;const m=ui.form.m,k=SL.key,avg=SL.caps.reduce((a,b)=>a+b,0)/SL.caps.length;
+ if((m.slu||'fists')!=='deg'){formDistKeys().forEach(x=>{if(x!==k&&m[x+'Son']&&isFinite(num(m[x+'S'])))m[x+'S']=String(+toDeg(m[x+'S'],m.slu||'fists').toFixed(1))});m.slu='deg'}
+ m[k+'S']=String(+avg.toFixed(1));m[k+'Son']=true;m[k+'SPh']=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();toast('Slope filled in: '+fmt(avg)+'°')}
 
 /* ---------- demo ---------- */
 function loadDemo(){const m=newMap('Example: house plot');let i=1;const add=(name,icon,method,mm,note)=>{const id='p'+(i++);m.points.push({id,name,icon,method,m:mm,note:note||'',date:today()});return id};
