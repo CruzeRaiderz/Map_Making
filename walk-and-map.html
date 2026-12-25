@@ -774,7 +774,7 @@ function helpOut(){
 /* ---------- modal sheets ---------- */
 let modalRes=null;
 function sheet(html){const m=$('#modal');m.innerHTML=`<div class="sheet" onclick="event.stopPropagation()">${html}</div>`;m.classList.add('on')}
-function closeSheet(v){$('#modal').classList.remove('on');if(typeof PH!=='undefined'&&(PH.stream||PH.raf||PH.listening))stopPhone();if(modalRes){const r=modalRes;modalRes=null;r(v)}}
+function closeSheet(v){$('#modal').classList.remove('on');if(typeof PH!=='undefined'&&(PH.stream||PH.raf||PH.listening||(typeof CP!=='undefined'&&CP.on)))stopPhone();if(modalRes){const r=modalRes;modalRes=null;r(v)}}
 $('#modal').onclick=()=>closeSheet(null);
 function ask({title,msg='',ok='OK',danger=false,input=null,cancel=true}){return new Promise(res=>{
  sheet(`<h3>${title}</h3>${msg?`<p class="muted">${msg}</p>`:''}${input!=null?`<input type="text" id="askIn" value="${esc(input)}">`:''}
@@ -933,7 +933,7 @@ async function deleteMap(id){closeSheet();const ok=await ask({title:'Delete “'
 
 function methodWords(p){const m=p.m,d=(v,k)=>`${fmt(num(v),2)} ${DUNITS[m.dunit]||''}${k&&m[k+'Son']&&num(m[k+'S'])>0?` (on a ${fmt(num(m[k+'S']),2)}-${m.slu==='deg'?'degree':m.slu==='fingers'?'finger':'fist'} slope)`:''}${k&&m[k+'Ph']?' (phone tilt)':''}`,a=v=>m.aunit==='clock'?`${fmt(num(v),2)} o’clock`:`${fmt(num(v),2)} ${AUNITS[m.aunit]||''}`;
  switch(p.method){case'origin':return'Start point — all positions are measured from here.';
- case'walk':return`From <b>${esc(nameOf(m.from))}</b>, facing ${m.face==='N'?'north':'<b>'+esc(nameOf(m.face))+'</b>'}, ${m.turn==='S'?'straight on':m.aunit==='clock'?'turned to '+a(m.amt):'turned '+(m.turn==='L'?'left ':'right ')+a(m.amt)}, walked ${d(m.dist,'dist')}.`;
+ case'walk':return`From <b>${esc(nameOf(m.from))}</b>, facing ${m.face==='N'?'north':'<b>'+esc(nameOf(m.face))+'</b>'}, ${m.turn==='S'?'straight on':m.aunit==='clock'?'turned to '+a(m.amt):'turned '+(m.turn==='L'?'left ':'right ')+a(m.amt)}${m.compass?' (compass)':''}, walked ${d(m.dist,'dist')}.`;
  case'twodist':return`${d(m.da,'da')} from <b>${esc(nameOf(m.a))}</b> and ${d(m.db,'db')} from <b>${esc(nameOf(m.b))}</b>, on the ${m.side==='L'?'left':'right'}.`;
  case'offset':return`${d(m.along,'along')} along the line <b>${esc(nameOf(m.a))}</b> → <b>${esc(nameOf(m.b))}</b>, then ${d(m.off||0,'off')} to the ${m.side==='L'?'left':'right'}.`;
  case'twoangle':return`Seen ${a(m.aa)} from <b>${esc(nameOf(m.a))}</b> and ${a(m.ab)} from <b>${esc(nameOf(m.b))}</b>, on the ${m.side==='L'?'left':'right'}.`}}
@@ -999,6 +999,7 @@ function formHTML(){const f=ui.form,m=M();
   if(availPts().length<2&&mm.face==='N')h+=`<p class="muted small">No north yet? Use the shadow stick (Tools tab), or simply decide “from here towards that tree is north”.</p>`;
   h+=seg('turn',{S:'⬆️ Straight',L:'↖️ Left',R:'↗️ Right'},'Then I went');
   if(mm.turn!=='S')h+=nIn('amt',mm.aunit==='clock'?'Clock direction (12 ahead · 3 right · 9 left)':'Turned by','aunit',AUNITS,mm.aunit==='clock'?'e.g. 3':'e.g. 2.5');
+  h+=(phoneOK()?`<div class="fieldlinks"><button type="button" class="slopebtn" data-compass="1">🧭 Use the phone compass</button>${mm.compass?'<span class="small muted" style="padding-top:8px">· from compass</span>':''}</div>`:'');
   h+=distField('dist','And walked',true,'e.g. 30');
  }
  if(f.method==='twodist'){
@@ -1026,15 +1027,16 @@ function formHTML(){const f=ui.form,m=M();
 function bindForm(){const el=$('#panel');
  const after=()=>ui.mode==='add'?updatePreview():checkPreview();
  el.oninput=e=>{const t=e.target;if(!ui.form)return;
-  if(t.dataset.k){const k=t.dataset.k;ui.form.m[k]=t.value;if(t.tagName==='INPUT')delete ui.form.m[k+'Ph'];
+  if(t.dataset.k){const k=t.dataset.k;ui.form.m[k]=t.value;if(t.tagName==='INPUT')delete ui.form.m[k+'Ph'];if(['amt','aunit','face'].includes(k))delete ui.form.m.compass;
    if(t.tagName==='SELECT'){const ks=pickKeys();if(ks.includes(k))ui.pick=(ks.indexOf(k)+1)%ks.length;renderPanel()}
    after()}
   else if(t.dataset.f)ui.form[t.dataset.f]=t.value};
  el.onchange=e=>{if(e.target.tagName==='SELECT'||e.target.type==='date')el.oninput(e)};
  el.onclick=e=>{const lab=e.target.closest('[data-pk]');if(lab&&e.target.tagName!=='SELECT'){ui.pick=pickKeys().indexOf(lab.dataset.pk);renderPanel();redraw();return}
   const b=e.target.closest('button');if(!b)return;const sg=b.closest('.seg');
-  if(sg&&sg.dataset.k){if(sg.dataset.k==='ctype'){ui.check.type=b.dataset.v;ui.pick=0}else ui.form.m[sg.dataset.k]=b.dataset.v;renderPanel();after();return}
+  if(sg&&sg.dataset.k){if(sg.dataset.k==='ctype'){ui.check.type=b.dataset.v;ui.pick=0}else{ui.form.m[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='turn')delete ui.form.m.compass}renderPanel();after();return}
   if(b.dataset.phone){openPhone('measure',b.dataset.phone);return}
+  if(b.dataset.compass){openCompass();return}
   if(b.dataset.slope){const k=b.dataset.slope;ui.form.m[k+'Son']=!ui.form.m[k+'Son'];renderPanel();after();return}
   if(b.dataset.icon){ui.form.icon=b.dataset.icon;el.querySelectorAll('[data-icon]').forEach(x=>x.classList.toggle('on',x===b))}};
 }
@@ -1081,7 +1083,7 @@ function checkHTML(){const c=ui.check,mm=c.m;ui.form={m:mm};
  let h=`<div class="card"><div class="formhead"><h3>✓ Check your map</h3><button class="icon" onclick="cancelForm()" title="Close">✕</button></div><p class="muted small">Measure something again in a <b>new</b> way. If the map agrees, you can trust it.</p>
  <div class="seg" data-k="ctype"><button type="button" data-v="dist" class="${c.type==='dist'?'on':''}">📏 Distance</button><button type="button" data-v="walk" class="${c.type==='walk'?'on':''}">🔁 Walk back</button></div>`;
  if(c.type==='dist'){h+=`<div class="grid2"><div>${ptField('p','From')}</div><div>${ptField('q','To')}</div></div>`+distField('d','I measured',true,'e.g. 15')}
- else{h+=`<p class="small muted" style="margin-top:10px">After walking around a loop, walk from your last point back to a known point (e.g. the Start). The gap shows how much error built up.</p>`+ptField('from','I stood at')+ptField('face','Facing',true)+seg('turn',{S:'⬆️ Straight',L:'↖️ Left',R:'↗️ Right'},'Then I went')+(mm.turn!=='S'?nIn('amt','Turned by','aunit',AUNITS):'')+distField('dist','Walked',true)+ptField('to','…and arrived at')}
+ else{h+=`<p class="small muted" style="margin-top:10px">After walking around a loop, walk from your last point back to a known point (e.g. the Start). The gap shows how much error built up.</p>`+ptField('from','I stood at')+ptField('face','Facing',true)+seg('turn',{S:'⬆️ Straight',L:'↖️ Left',R:'↗️ Right'},'Then I went')+(mm.turn!=='S'?nIn('amt','Turned by','aunit',AUNITS):'')+(phoneOK()?`<div class="fieldlinks"><button type="button" class="slopebtn" data-compass="1">🧭 Use the phone compass</button>${mm.compass?'<span class="small muted" style="padding-top:8px">· from compass</span>':''}</div>`:'')+distField('dist','Walked',true)+ptField('to','…and arrived at')}
  h+=`<div id="ckMsg"></div><div class="actions"><button class="btn" id="ckSave" onclick="saveCheck()">✓ Save check</button><button class="btn ghost" onclick="cancelForm()">Cancel</button></div></div>`;return h}
 function evalCheck(c,P){const m=c.m;
  if(c.type==='dist'){const a=P[m.p],b=P[m.q];if(!a||!b)throw'Choose two points.';if(m.p===m.q)throw'Choose two different points.';const meas=hd(m,'d');if(!(meas>0))throw'Enter the distance you measured.';const md=dist(a,b);return{err:Math.abs(md-meas),pct:Math.abs(md-meas)/meas*100,md,meas}}
@@ -1130,7 +1132,7 @@ function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toas
  const rows=[['Map',m.name],['Exported',new Date().toLocaleString()],['1 step (metres)',k.stepM?fmt(k.stepM,3):'unknown (height not entered)'],['Steps per rope',fmt(k.spr,2)],['1 fist (degrees)',fmt(k.fistDeg,2)],[],['POINTS'],
   ['#','Name','Symbol','Method','Point A','Point B / facing','Value 1','Value 2','Distance unit','Turn','Angle unit','Side','Slope 1','Slope 2','Slope unit','Phone tilt used','Flat dist 1 (steps)','Flat dist 2 (steps)','East (steps)','North (steps)','East (m)','North (m)','Warning','Date observed','Notes']];
  m.points.forEach((p,i)=>{const mm=p.m,c=Pp[p.id];let A='',B='',v1='',v2='',turn='',side='',s1='',s2='',h1='',h2='';const ks={walk:['dist'],twodist:['da','db'],offset:['along','off'],twoangle:['aa','ab']}[p.method]||[];
-  if(p.method==='walk'){A=nameOf(mm.from);B=mm.face==='N'?'North':nameOf(mm.face);turn=mm.turn==='S'?'straight':(mm.turn==='L'?'left ':'right ')+mm.amt}
+  if(p.method==='walk'){A=nameOf(mm.from);B=mm.face==='N'?'North':nameOf(mm.face);turn=(mm.turn==='S'?'straight':(mm.turn==='L'?'left ':'right ')+mm.amt)+(mm.compass?' [compass]':'')}
   else if(p.method!=='origin'){A=nameOf(mm.a);B=nameOf(mm.b);side=mm.side==='L'?'left':'right'}
   if(ks[0])v1=mm[ks[0]];if(ks[1])v2=mm[ks[1]];
   if(p.method!=='twoangle'&&p.method!=='origin'){const sl=x=>mm[x+'Son']&&num(mm[x+'S'])>0?mm[x+'S']:'';s1=sl(ks[0]);s2=ks[1]?sl(ks[1]):'';const H=x=>{try{return r2(hd(mm,x))}catch(e){return''}};h1=H(ks[0]);h2=ks[1]?(mm[ks[1]]===''?'0':H(ks[1])):''}
@@ -1158,7 +1160,7 @@ function tiltNow(){const b=PH.buf;if(b.length<3||performance.now()-b[b.length-1]
 function phoneH(){const c=S.calib,k=cal();if(num(c.phoneHm)>0)return{h:num(c.phoneHm),est:false};if(num(c.phoneH)>0&&k.stepM)return{h:num(c.phoneH)*k.stepM,est:false};if(k.h)return{h:0.9*k.h,est:true};return null}
 function formDistKeys(){return ui.mode==='add'?(DKEYS[ui.form.method]||[]):ui.check?(ui.check.type==='dist'?['d']:['dist']):[]}
 function mTxt(d){const k=cal();return `${fmt(d,2)} m`+(k.stepM?` · ≈ ${fmt(d/k.stepM)} steps`:'')}
-function stopPhone(){cancelAnimationFrame(PH.raf);PH.raf=0;if(PH.stream){PH.stream.getTracks().forEach(t=>t.stop());PH.stream=null}if(PH.listening){window.removeEventListener('deviceorientation',onOri);PH.listening=false;PH.buf=[]}}
+function stopPhone(){if(typeof stopCompass==='function')stopCompass();cancelAnimationFrame(PH.raf);PH.raf=0;if(PH.stream){PH.stream.getTracks().forEach(t=>t.stop());PH.stream=null}if(PH.listening){window.removeEventListener('deviceorientation',onOri);PH.listening=false;PH.buf=[]}}
 async function openPhone(mode,key){
  try{await startTilt()}catch(e){ask({title:'Phone sensors not available',msg:esc(e),cancel:false});return}
  PH.mode=mode;PH.key=key;PH.caps=[];PH.t0=performance.now();
@@ -1199,6 +1201,64 @@ function phUse(){if(!PH.caps.length)return;
  const d=PH.caps.reduce((a,b)=>a+phDist(b),0)/PH.caps.length,m=ui.form.m,k=PH.key;let sw=false;
  if(m.dunit!=='m'){formDistKeys().forEach(x=>{if(x!==k&&isFinite(num(m[x])))m[x]=String(+fromSteps(toSteps(m[x],m.dunit),'m').toFixed(2))});m.dunit='m';sw=true}
  m[k]=String(+d.toFixed(2));m[k+'Ph']=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();toast('Filled in '+fmt(d,2)+' m from the phone'+(sw?' (units switched to metres)':''))}
+
+/* ---------- compass direction ---------- */
+const CP={hbuf:[],on:false,ref:null,caps:[],mode:'north',t0:0,acc:null,src:''};
+const CARD=['N','NE','E','SE','S','SW','W','NW'];
+const cardinal=h=>CARD[Math.round(((h%360)+360)%360/45)%8];
+const norm180=a=>{a=((a+180)%360+360)%360-180;return a===-180?180:a};
+function headingFrom(e){
+ if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading)){CP.acc=e.webkitCompassAccuracy;CP.src='ios';return e.webkitCompassHeading}
+ if(e.alpha==null||!(e.type==='deviceorientationabsolute'||e.absolute===true))return null;
+ CP.src='abs';const a=e.alpha*DEG,b=(e.beta||0)*DEG,g=(e.gamma||0)*DEG;
+ if((e.beta||0)>40){/* upright: direction the camera (back of phone) points */
+  const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+  const vx=-cA*sG-sA*sB*cG,vy=-sA*sG+cA*sB*cG;return((Math.atan2(vx,vy)/DEG)+360)%360}
+ return(360-e.alpha)%360;/* flat: direction the top edge points */
+}
+function onHead(e){const h=headingFrom(e);if(h==null)return;const t=performance.now();CP.hbuf.push({t,h});while(CP.hbuf.length&&t-CP.hbuf[0].t>900)CP.hbuf.shift()}
+function circMean(arr){let s=0,c=0;arr.forEach(h=>{s+=Math.sin(h*DEG);c+=Math.cos(h*DEG)});return((Math.atan2(s,c)/DEG)+360)%360}
+function headNow(){const b=CP.hbuf;if(b.length<3||performance.now()-b[b.length-1].t>600)return null;const m=circMean(b.map(x=>x.h));let sp=0;b.forEach(x=>sp=Math.max(sp,Math.abs(norm180(x.h-m))));return{h:m,spread:sp}}
+async function startCompass(){
+ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){let r;try{r=await DeviceOrientationEvent.requestPermission()}catch(e){r='denied'}
+  if(r!=='granted')throw'The phone did not allow motion-sensor access. On iPhone: Settings → Safari → Motion & Orientation Access, turn it on, then try again.'}
+ if(!CP.on){if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onHead);window.addEventListener('deviceorientation',onHead);CP.on=true}}
+function stopCompass(){if(CP.on){window.removeEventListener('deviceorientationabsolute',onHead);window.removeEventListener('deviceorientation',onHead);CP.on=false;CP.hbuf=[]}}
+async function openCompass(){
+ try{await startCompass()}catch(e){ask({title:'Compass not available',msg:esc(e),cancel:false});return}
+ const m=ui.form.m;CP.mode=m.face==='N'?'north':'rel';CP.ref=null;CP.caps=[];CP.t0=performance.now();
+ const tgt=m.face==='N'?'':esc(nameOf(m.face));
+ sheet(`<h3>🧭 Direction with the compass</h3>
+ <p class="muted small" id="cpStep">${CP.mode==='north'?'Measures the direction of the new point from <b>north</b>.':`<b>Step 1 of 2:</b> aim at <b>${tgt}</b> (the point you were facing).`}</p>
+ <div class="phcam" id="phCamBox"><video id="phVid" playsinline muted autoplay></video><div class="cross"></div><div class="phread" id="phRead">Starting the compass…</div></div>
+ <p id="phNoCam" class="muted small" style="display:none">📷 Camera not available — lay the phone flat and point its <b>top edge</b> at the target instead.</p>
+ <ul class="small" style="padding-left:20px;margin:10px 0"><li>Stand on the known point. Hold the phone <b>upright</b> and put the cross on the target — or hold it <b>flat</b> and point the top edge at it.</li><li>Keep away from metal: vehicles, gates, iron rods in pillars, power lines, other phones. Move a step if the reading jumps.</li><li>Readings drifting? Wave the phone in a figure-8 a few times.</li></ul>
+ <div class="chips" id="cpCaps"><span class="muted small">No captures yet</span></div>
+ <div class="actions"><button class="btn" id="cpCap">📍 Capture</button><button class="btn ghost" id="cpUse" disabled>Use</button></div>
+ <p class="muted small" style="margin-top:10px">${CP.mode==='north'?'The compass shows <b>magnetic</b> north (in India within about 1–2° of true north). If you chose your own “map north” earlier, set “facing” to a known point instead — then the compass measures the angle between that point and the new one.':'Measuring the angle between two directions cancels most compass error, so this works even if your map’s north isn’t true north.'}</p>`);
+ $('#cpCap').onclick=cpCapture;$('#cpUse').onclick=cpUse;startCam();cpLoop();
+}
+function cpLoop(){const el=$('#phRead');if(!el||!$('#cpCap')){stopPhone();return}
+ const r=headNow();let t;
+ if(!r)t=performance.now()-CP.t0>3000?'No compass readings. This phone’s browser may not give them — try Chrome (Android) or Safari (iPhone), opened from the web link.':'Starting the compass…';
+ else{const steady=r.spread<2?'<span style="color:#7fe0a8">steady ✓</span>':'hold still…';
+  if(CP.mode==='rel'&&CP.ref!=null){const d=norm180(r.h-CP.ref);t=`<b style="font-size:1.4rem">${fmt(Math.abs(d),0)}° ${d>=0?'right':'left'}</b><br><span class="small">heading ${fmt(r.h,0)}° ${cardinal(r.h)} · ${steady}</span>`}
+  else t=`<b style="font-size:1.4rem">${fmt(r.h,0)}° ${cardinal(r.h)}</b><br><span class="small">${steady}${CP.src==='ios'&&(CP.acc<0||CP.acc>20)?' · wave figure-8 to improve':''}</span>`}
+ el.innerHTML=t;PH.raf=requestAnimationFrame(cpLoop)}
+function cpCapture(){const r=headNow();if(!r){toast('Waiting for compass readings');return}if(r.spread>4){toast('Hold still and capture again');return}
+ if(navigator.vibrate)navigator.vibrate(30);
+ if(CP.mode==='rel'&&CP.ref==null){CP.ref=r.h;$('#cpStep').innerHTML='<b>Step 2 of 2:</b> now aim at the <b>new point</b> and capture (2–3 times).';$('#cpCaps').innerHTML=`<span class="chip">Facing point: ${fmt(r.h,0)}°</span>`;return}
+ CP.caps.push(CP.mode==='rel'?norm180(r.h-CP.ref):r.h);
+ const show=v=>CP.mode==='rel'?`${fmt(Math.abs(v),0)}° ${v>=0?'R':'L'}`:`${fmt(v,0)}° ${cardinal(v)}`;
+ const avg=cpAvg();
+ $('#cpCaps').innerHTML=(CP.mode==='rel'?`<span class="chip">Facing point: ${fmt(CP.ref,0)}°</span>`:'')+CP.caps.map((v,i)=>`<span class="chip">${i+1}. ${show(v)}</span>`).join('')+(CP.caps.length>1?`<span class="chip" style="background:var(--acc2)">avg ${show(avg)}</span>`:'');
+ $('#cpUse').disabled=false}
+function cpAvg(){if(CP.mode==='rel'){return CP.caps.reduce((a,b)=>a+b,0)/CP.caps.length}return circMean(CP.caps)}
+function cpUse(){if(!CP.caps.length)return;const m=ui.form.m;let v=cpAvg();
+ let turnTo=v;if(CP.mode==='north'){m.face='N';turnTo=norm180(v)}
+ if(Math.abs(turnTo)<0.5){m.turn='S';m.amt=''}else{m.turn=turnTo>0?'R':'L';m.amt=String(+Math.abs(turnTo).toFixed(1));m.aunit='deg'}
+ m.compass=true;closeSheet();renderPanel();ui.mode==='add'?updatePreview():checkPreview();
+ toast(CP.mode==='north'?`Direction filled in: ${fmt(v,0)}° ${cardinal(v)} from north`:`Turn filled in: ${fmt(Math.abs(v),0)}° ${v>=0?'right':'left'}`)}
 
 /* ---------- demo ---------- */
 function loadDemo(){const m=newMap('Example: house plot');let i=1;const add=(name,icon,method,mm,note)=>{const id='p'+(i++);m.points.push({id,name,icon,method,m:mm,note:note||'',date:today()});return id};

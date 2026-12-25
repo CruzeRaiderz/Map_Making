@@ -18,6 +18,7 @@ It is a single HTML file that runs fully offline in any modern browser (Chrome o
 
 - Four ways to place points: two distances, walking from a known point, along a line then sideways, and two angle sightings.
 - Slope correction for hilly ground.
+- Optional phone compass for "Walk from a known point": direction from north, or the angle between a known point and the new one.
 - Optional phone tilt distance: aim the camera at where an object meets the ground and the tilt gives the distance (best at 2–6 m; calibrate once against a known distance).
 - Tap points on the map to choose them in forms.
 - Notes and observation dates on each point.
