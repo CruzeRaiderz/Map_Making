@@ -159,6 +159,26 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
 .phread{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:10px;padding:8px 10px;font-size:.9rem;text-align:center}
 .phcam.nocam .phread{position:static;margin:8px}
 .fieldlinks{display:flex;gap:16px;flex-wrap:wrap}
+/* drive */
+[hidden]{display:none!important}
+.dgbox{display:grid;gap:14px}
+#dgDial,#dgOld{display:block;width:100%;max-width:min(100%,60vh);aspect-ratio:1;margin:0 auto}
+.dgside{display:grid;gap:10px;align-content:start;min-width:0}
+.dgnow{display:grid;grid-template-columns:1fr 1fr;gap:8px;white-space:nowrap}
+.dgnow b{font-size:2.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.dgst{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#dgTrack{display:block;width:100%;height:260px;border-radius:12px;background:var(--bg);margin-top:8px}
+#dgChart{display:block;width:100%;height:150px;margin-top:10px}
+#dgPos{width:100%;margin:0;height:36px;accent-color:var(--acc)}
+.dgread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:.8rem;color:var(--soft)}
+.dgread b{display:block;font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.dgrec{background:var(--bad);border-color:var(--bad);min-height:58px;font-size:1.1rem;width:100%}
+.dgrec.on{background:#fff;color:var(--bad)}
+.dgpk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:.8rem;color:var(--soft)}
+.dgpk b{display:block;font-size:1.25rem;color:var(--ink);font-variant-numeric:tabular-nums}
+#dgMsg{margin:0}
+nav button.rec i{box-shadow:inset 0 0 0 2px var(--bad);filter:none;opacity:1}
+@media(orientation:landscape) and (min-width:600px){.dgbox{grid-template-columns:1fr 1fr}#dgDial{max-width:min(100%,calc(100vh - 110px))}}
 #printArea{display:none}
 @media print{
  nav,.noprint{display:none!important}
@@ -181,6 +201,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
  <button data-t="cal"><i>🧍</i>Calibrate</button>
  <button data-t="map"><i>🗺️</i>Map</button>
  <button data-t="help"><i>🧮</i>Helpers</button>
+ <button data-t="drive"><i>🚗</i>Drive</button>
 </nav>
 <main>
 
@@ -606,6 +627,36 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
   <div id="storageNote"></div>
  </div>
 </section>
+<!-- ================= DRIVE ================= -->
+<section class="tab" id="t-drive">
+ <h2>Drive g-force</h2>
+ <p class="muted">Shows your speed, which way the car is pushing you, and how hard. Fix the phone firmly in a mount, screen facing you.</p>
+ <div class="card">
+  <div class="dgbox">
+   <canvas id="dgDial" role="img" aria-label="Dial with a dot showing the direction and strength of force"></canvas>
+   <div class="dgside">
+    <div class="dgnow"><div><b id="dgG">0.00</b> g</div><div><b id="dgV">–</b> km/h</div></div>
+    <div class="dgst"><b id="dgWord">Not started</b><span class="muted small" id="dgGps"></span></div>
+    <button class="btn dgrec" id="dgRec">● Record</button>
+    <div class="row"><button class="btn ghost sm" id="dgStart">Start without recording</button><button class="btn ghost sm" id="dgZero" hidden>Set zero</button><button class="btn ghost sm" id="dgClear" hidden>Clear peaks</button></div>
+    <div class="tip" id="dgMsg">Do this while parked on level ground. Tap <b>Record</b> and leave the phone still for 2 seconds, then drive.</div>
+    <div class="dgpk" id="dgPk"></div>
+   </div>
+  </div>
+  <label>The dot shows</label>
+  <div class="seg" id="dgView"><button type="button" data-v="1" class="on">Force you feel</button><button type="button" data-v="0">Car’s acceleration</button></div>
+ </div>
+ <div class="card"><h3>Recordings</h3><div id="dgList"></div></div>
+ <details><summary><span class="emo">❓</span>Reading it, and what can mislead it</summary><div class="in small">
+  <p><b>Force you feel:</b> the dot goes up when you brake, down when you speed up, right in a left turn. The other view shows the way the car itself is accelerating. Shading shows where the dot has spent its time.</p>
+  <p><b>Typical values:</b> gentle driving stays under about 0.2 g, a firm stop is about 0.3–0.4 g, an emergency stop on dry road can pass 0.7 g.</p>
+  <p><b>Slopes</b> read as a constant push: about 0.1 g on a 1-in-10 hill. A loose mount or bumpy road adds noise. If the phone gets moved, park and tap <b>Set zero</b>.</p>
+  <p><b>Angled mount?</b> After a few straight stops and starts the app works out the car’s true forward direction by itself. Readings before that can be slightly turned.</p>
+  <p><b>Speed and location</b> come from GPS, about once a second. Speed lags a moment behind the force, and both drop out in tunnels and between tall buildings. If you don’t allow location, only the force is recorded.</p>
+  <p><b>Privacy:</b> recordings, with their locations, stay on this phone. The spreadsheet contains your route, so think before sharing it.</p>
+  <p><b>Keep this page open</b> with the screen on. Phones stop sending motion readings when the screen locks or you switch apps, which leaves a gap in the recording. Set everything up while parked and don’t use the phone while driving.</p>
+ </div></details>
+</section>
 </main>
 <div id="toast"></div>
 <div id="modal"></div>
@@ -714,7 +765,7 @@ function compute(map){const P={};for(const p of map.points){try{P[p.id]=solve(p.
 function refs(p){const m=p.m;return p.method==='walk'?[m.from,m.face]:p.method==='origin'?[]:[m.a,m.b]}
 
 /* ---------- tabs ---------- */
-function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));window.scrollTo(0,0);if($('#modal').classList.contains('on'))closeSheet(null);if(t==='map'){sizeCanvas();if(!go.fitted){fit();go.fitted=true}renderPanel()}if(t==='cal')renderCal();if(t==='help')renderHelp()}
+function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));window.scrollTo(0,0);if($('#modal').classList.contains('on'))closeSheet(null);if(t==='map'){sizeCanvas();if(!go.fitted){fit();go.fitted=true}renderPanel()}if(t==='cal')renderCal();if(t==='help')renderHelp();t==='drive'?DG.show():DG.hide()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 
 /* ---------- calibrate UI ---------- */
@@ -1313,6 +1364,193 @@ function loadDemo(){const m=newMap('Example: house plot');let i=1;const add=(nam
  m.checks.push({id:'c1',type:'dist',p:w,q:h3,d:11.8,dunit:'steps'});
  const id='demo'+Date.now();S.maps[id]=m;S.current=id;save();ui.mode='idle';ui.sel=null;ui.ltab='points';go('map');fit();renderPanel();toast('Example loaded — tap a point to see how it was measured');
 }
+/* ---------- drive g-force ---------- */
+/* Everything here is private to this block; the rest of the app only uses DG.show() and DG.hide(). */
+const DG=(()=>{
+ const G=9.80665,N=61,CELL=.05,WAIT='Hold still for 2 seconds.';
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(...a),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>a.map((v,i)=>v-b[i]),unit=a=>mul(a,1/(len(a)||1)),
+  cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ /* a session holds values in the car's frame, in g: lon + = speeding up, lat + = turning right */
+ const fresh=()=>({lon:0,lat:0,pk:{b:0,a:0,l:0,r:0},grid:new Float32Array(N*N),max:0,trail:[],scale:.5});
+ const peaks=(p,lon,lat)=>{p.b=Math.max(p.b,-lon);p.a=Math.max(p.a,lon);p.l=Math.max(p.l,-lat);p.r=Math.max(p.r,lat)};
+ function put(s,lon,lat,dt){s.lon=lon;s.lat=lat;peaks(s.pk,lon,lat);const c=Math.round(lat/CELL)+30,r=Math.round(lon/CELL)+30;if(c>=0&&c<N&&r>=0&&r<N){const i=r*N+c;s.grid[i]+=dt;s.max=Math.max(s.max,s.grid[i])}}
+ let s=fresh(),live=false,felt=true,visible=false,raf=0;
+
+ /* --- storage: IndexedDB, apart from the maps so a long drive can never fill up their space --- */
+ let mem=null,dbp=null;
+ const db=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('walkmap-drives',1);q.onupgradeneeded=()=>{q.result.createObjectStore('recs',{keyPath:'id'});q.result.createObjectStore('chunks',{autoIncrement:true}).createIndex('rid','rid')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+ async function tx(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(['recs','chunks'],mode);const q=fn(t.objectStore('recs'),t.objectStore('chunks'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
+ const store={
+  async list(){if(!mem)try{return await tx('readonly',r=>r.getAll())}catch(e){mem=new Map()}return[...mem.values()].map(x=>x.meta)},
+  async write(meta,rows,fix=[]){if(!mem)try{await tx('readwrite',(r,c)=>{r.put(meta);if(rows.length||fix.length)c.add({rid:meta.id,rows,fix})});return true}catch(e){return false}
+   const m=mem.get(meta.id)||{rows:[],fix:[]};m.meta={...meta};for(const x of rows)m.rows.push(x);for(const x of fix)m.fix.push(x);mem.set(meta.id,m);return true},
+  async data(id){if(mem)return mem.get(id);const a=await tx('readonly',(r,c)=>c.index('rid').getAll(id));return{rows:a.flatMap(x=>x.rows),fix:a.flatMap(x=>x.fix)}},
+  async del(id){if(mem){mem.delete(id);return}await tx('readwrite',(r,c)=>{r.delete(id);const q=c.index('rid').openKeyCursor(IDBKeyRange.only(id));q.onsuccess=()=>{const k=q.result;if(k){c.delete(k.primaryKey);k.continue()}}})}};
+
+ /* --- recorder: 10 readings a second, written to storage every 3 seconds --- */
+ let rec=null,want=false,busy=Promise.resolve();
+ function recStart(){const id=Date.now();rec={meta:{id,name:'',end:id,n:0,pk:{b:0,a:0,l:0,r:0},km:0,vmax:null},buf:[],fix:[],prev:null,last:0,flushed:id};want=false;flush();btns();drawList()}
+ function recAdd(lon,lat){if(!rec)return;const t=Date.now();if(t-rec.last<95)return;rec.last=t;const m=rec.meta;m.end=t;m.n++;peaks(m.pk,lon,lat);rec.buf.push([t-m.id,+lon.toFixed(3),+lat.toFixed(3)]);if(t-rec.flushed>3000)flush()}
+ function flush(){const r=rec;if(!r)return busy;r.flushed=Date.now();const rows=r.buf,fix=r.fix,meta=JSON.parse(JSON.stringify(r.meta));r.buf=[];r.fix=[];
+  return busy=busy.then(async()=>{if(!await store.write(meta,rows,fix)){r.buf=rows.concat(r.buf);r.fix=fix.concat(r.fix);if(rec===r)say('⚠️ This phone is not letting the app save. The storage may be full.')}})}
+ async function recStop(){if(!rec)return;await flush();const left=rec.buf.length;rec=null;btns();await drawList();toast(left?'Some readings could not be saved':'Recording saved')}
+
+ /* --- GPS: about one fix a second --- */
+ let watch=null,gps=null,gpsMsg='';
+ const metres=(a,b)=>{const k=Math.cos((a.la+b.la)/2*DEG);return Math.hypot(b.la-a.la,(b.lo-a.lo)*k)*111320};
+ function onFix(p){const c=p.coords,f={t:Date.now(),la:c.latitude,lo:c.longitude,acc:c.accuracy,v:c.speed!=null&&c.speed>=0?c.speed*3.6:null},o=gps;
+  if(f.v==null&&o&&f.acc<30&&o.acc<30){const dt=(f.t-o.t)/1000;if(dt>.4&&dt<10)f.v=metres(o,f)/dt*3.6;else if(dt<=.4)f.v=o.v}
+  gps=f;gpsMsg='GPS ±'+Math.round(f.acc)+' m';
+  if(rec&&f.acc<=100){const m=rec.meta,q=rec.prev;if(f.v!=null&&f.acc<=30)m.vmax=Math.max(m.vmax||0,f.v);if(q&&f.v>3&&f.t-q.t<15000)m.km+=metres(q,f)/1000;rec.prev=f;
+   rec.fix.push([f.t-m.id,+f.la.toFixed(6),+f.lo.toFixed(6),f.v==null?null:+f.v.toFixed(1),Math.round(f.acc)])}}
+ function gpsStart(){if(watch!=null)return;if(!navigator.geolocation){gpsMsg='No GPS here';return}gpsMsg='Finding GPS…';
+  watch=navigator.geolocation.watchPosition(onFix,e=>{if(e.code===1){gpsMsg='Location not allowed';gpsStop()}else if(!gps||Date.now()-gps.t>5000)gpsMsg='No GPS signal'},{enableHighAccuracy:true,maximumAge:0,timeout:15000})}
+ function gpsStop(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;gps=null}
+ const speedNow=()=>gps&&gps.v!=null&&Date.now()-gps.t<5000?gps.v:null;
+
+ /* --- sensors --- */
+ let cal=null,zero=null,ori=null,got=0,sign=1,lp,slow,om=99,align,yaw=0,lastT=0,moved=false,on=false;
+ const onOri=e=>{if(e.beta!=null)ori=[e.beta*DEG,(e.gamma||0)*DEG]};
+ /* iPhones report the opposite sign to Android; the tilt angles show which one this is */
+ function findSign(v){if(ori){const[b,g]=ori,d=dot(unit(v),[-Math.cos(b)*Math.sin(g),Math.sin(b),Math.cos(b)*Math.cos(g)]);if(Math.abs(d)>.6)return Math.sign(d)}return DeviceMotionEvent.requestPermission?-1:1}
+ function setAxes(mean){const up=unit(mean);let f=[0,0,-1];/* upright: the back of the phone points forward */
+  if(up[2]>.8){const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*DEG;f=[Math.sin(a),Math.cos(a),0]}/* lying flat: the top of the picture does */
+  f=unit(sub(f,mul(up,dot(f,up))));zero={mean,up,f,r:cross(f,up)};lp=[0,0,0];slow=mean.slice();align=[0,0];yaw=0;moved=false}
+ function onMotion(e){const q=e.accelerationIncludingGravity;if(!q||q.x==null)return;const t=performance.now(),raw=[q.x,q.y,q.z];got=t;
+  if(cal){cal.v.push(raw.concat(t));while(t-cal.v[0][3]>1600)cal.v.shift();
+   if(t-cal.t0>1700&&cal.v.length>8){const n=cal.v.length,m=[0,1,2].map(i=>cal.v.reduce((a,x)=>a+x[i],0)/n),sd=Math.sqrt(cal.v.reduce((a,x)=>a+len(sub(m,x))**2,0)/n);
+    if(sd<.6&&Math.abs(len(m)-G)<1.2){sign=findSign(m);setAxes(mul(m,sign));cal=null;lastT=t;if(!live){live=true;s=fresh()}if(want)recStart();btns()}
+    else say('Waiting for the phone to be still. Stay parked, hands off the phone.')}
+   return}
+  if(!live)return;
+  const dt=Math.min(.2,Math.max(.001,(t-lastT)/1000)),v=mul(raw,sign),a=sub(v,zero.mean),k=1-Math.exp(-dt/.18),ks=1-Math.exp(-dt/8),w=e.rotationRate;lastT=t;
+  lp=lp.map((x,i)=>x+(a[i]-x)*k);slow=slow.map((x,i)=>x+(v[i]-x)*ks);om=w&&w.alpha!=null?om+(Math.hypot(w.alpha,w.beta,w.gamma)-om)*k:99;
+  const x=dot(lp,zero.r)/G,y=dot(lp,zero.f)/G,h=Math.hypot(x,y);
+  /* Mounts are often angled to the driver. A push with no turning is pure braking or speeding up, so it shows the car's real forward line. */
+  if(om<2.5&&h>.12&&h<1){const th=Math.atan2(x,y);if(Math.abs(Math.sin(th))<.77){align[0]+=h*dt*Math.cos(2*th);align[1]+=h*dt*Math.sin(2*th)}if(Math.hypot(...align)>.35)yaw+=(Math.atan2(align[1],align[0])/2-yaw)*Math.min(1,dt)}
+  const c=Math.cos(yaw),n=Math.sin(yaw),lon=y*c+x*n,lat=x*c-y*n;put(s,lon,lat,dt);s.trail.push([t,lon,lat]);while(t-s.trail[0][0]>1500)s.trail.shift();recAdd(lon,lat);
+  const mv=dot(unit(slow),zero.up)<Math.cos(15*DEG);if(mv!==moved){moved=mv;btns()}}
+ const NOPE='No motion readings here. Open this app from its web link in Chrome (Android) or Safari (iPhone), on the phone itself.';
+ let lock=null;async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(live)awake()});
+ window.addEventListener('pagehide',()=>flush());
+ async function start(){
+  if(typeof DeviceMotionEvent==='undefined'){want=false;say(NOPE);return}
+  const need=[DeviceMotionEvent,window.DeviceOrientationEvent].filter(E=>E&&E.requestPermission);
+  if(need.length){const r=await Promise.all(need.map(E=>E.requestPermission().catch(()=>'failed')));if(r[0]!=='granted'){want=false;say('The phone did not allow motion-sensor access. Close this tab, open the app again and choose Allow.');return}}
+  if(!on){window.addEventListener('devicemotion',onMotion);window.addEventListener('deviceorientation',onOri);on=true}
+  const t0=performance.now();cal={t0,v:[]};btns();awake();gpsStart();
+  setTimeout(()=>{if(cal&&got<t0){cal=null;want=false;gpsStop();gpsMsg='';btns();say(NOPE)}},2500)}
+ function stop(){window.removeEventListener('devicemotion',onMotion);window.removeEventListener('deviceorientation',onOri);on=false;live=false;cal=null;want=false;gpsStop();gpsMsg='';if(lock){lock.release().catch(()=>{});lock=null}s.trail=[];s.lon=s.lat=0;btns()}
+
+ /* --- buttons --- */
+ const say=t=>{const m=$('#dgMsg');m.textContent=t;m.hidden=!t};
+ const dur=ms=>{const n=Math.round(ms/1000),h=Math.floor(n/3600),p=x=>String(x).padStart(2,'0');return(h?h+':'+p(Math.floor(n/60)%60):Math.floor(n/60))+':'+p(n%60)};
+ const clock=()=>{const b=$('#dgRec');b.textContent=rec?'■ Stop recording · '+dur(Date.now()-rec.meta.id):cal&&want?'Getting ready…':'● Record'};
+ function btns(){clock();$('#dgRec').classList.toggle('on',!!rec);$('#dgRec').disabled=!!cal;$('nav button[data-t="drive"]').classList.toggle('rec',!!rec);
+  $('#dgStart').hidden=!!rec;$('#dgStart').disabled=!!cal;$('#dgStart').textContent=live?'Turn sensors off':'Start without recording';$('#dgZero').hidden=$('#dgClear').hidden=!live;$('#dgZero').disabled=!!cal;
+  if(cal)say(WAIT);else if(live)say(moved?'The phone looks tilted from where it was set. When safely parked, tap Set zero.':'')}
+ $('#dgRec').onclick=()=>{if(rec)recStop();else if(live)recStart();else{want=true;start()}};
+ $('#dgStart').onclick=()=>live?stop():start();
+ $('#dgZero').onclick=()=>{cal={t0:performance.now(),v:[]};btns()};
+ $('#dgClear').onclick=()=>{s=fresh()};
+ $('#dgView').onclick=e=>{const b=e.target.closest('button');if(!b)return;felt=b.dataset.v==='1';document.querySelectorAll('#dgView button').forEach(x=>x.classList.toggle('on',x===b));tick(true)};
+
+ /* --- recordings list --- */
+ const title=m=>m.name||new Date(m.id).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+ const pkHTML=p=>[['Braking',p.b],['Accel.',p.a],['Left turn',p.l],['Right turn',p.r]].map(([a,b])=>`<div>${a}<b>${b.toFixed(2)}</b></div>`).join('');
+ let metas=[];
+ async function drawList(){try{metas=(await store.list()).sort((a,b)=>b.id-a.id)}catch(e){metas=[]}
+  const l=metas.filter(m=>!rec||m.id!==rec.meta.id);
+  $('#dgList').innerHTML=(l.map(m=>`<button class="lrow" data-id="${m.id}"><span class="ic">🚗</span><span class="grow"><b>${esc(title(m))}</b><br><span class="muted small">${dur(m.end-m.id)}${m.km>.05?' · '+m.km.toFixed(1)+' km':''}${m.vmax!=null?' · top '+Math.round(m.vmax)+' km/h':''} · ${Math.max(m.pk.b,m.pk.a,m.pk.l,m.pk.r).toFixed(2)} g</span></span><span class="chev">›</span></button>`).join('')||'<div class="empty">No recordings yet. Tap <b>● Record</b> to start one.</div>')+(mem?'<div class="warnbox">This browser is not allowing saving. Recordings will be lost when you close the page, so save each one as a spreadsheet.</div>':'')}
+ $('#dgList').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openRec(+b.dataset.id)};
+/* position at a moment, between the two GPS fixes around it; null where GPS dropped out */
+ function locate(rows,fix){let j=0;return rows.map(r=>{while(j<fix.length-1&&fix[j+1][0]<=r[0])j++;const a=fix[j],b=fix[j+1];if(!a||a[0]>r[0])return null;
+  if(!b)return r[0]-a[0]<3000?{la:a[1],lo:a[2],v:a[3],acc:a[4]}:null;if(b[0]-a[0]>10000)return null;
+  const k=(r[0]-a[0])/(b[0]-a[0]||1);return{la:a[1]+(b[1]-a[1])*k,lo:a[2]+(b[2]-a[2])*k,v:a[3]==null||b[3]==null?a[3]:a[3]+(b[3]-a[3])*k,acc:a[4]}})}
+ async function openRec(id){const m=metas.find(x=>x.id===id);let rows,fix;try{({rows,fix}=await store.data(id))}catch(e){toast('Could not open this recording');return}
+  const o=fresh();rows.forEach((r,i)=>put(o,r[1],r[2],i?Math.min(.3,(r[0]-rows[i-1][0])/1000):.1));o.still=true;
+  const pos=locate(rows,fix),has=pos.some(Boolean),g=rows.map(r=>Math.hypot(r[1],r[2]));let at=g.reduce((b,v,i)=>v>g[b]?i:b,0),by='g',street=false;
+  sheet(`<h3>🚗 ${esc(title(m))}</h3><p class="muted small">${new Date(m.id).toLocaleString()} · ${dur(m.end-m.id)}${m.km>.05?' · '+m.km.toFixed(1)+' km':''}${m.vmax!=null?' · top speed '+Math.round(m.vmax)+' km/h':''}</p>
+  ${has?`<div class="seg" id="dgBy"><button type="button" data-v="g" class="on">Route by force</button><button type="button" data-v="v">Route by speed</button></div><canvas id="dgTrack" role="img" aria-label="Your route, darker where the value is higher"></canvas><div class="fieldlinks"><button type="button" class="slopebtn" id="dgStreet">🗺️ Show streets</button><a class="slopebtn" id="dgOpen" target="_blank" rel="noopener">📍 Open this spot in Google Maps</a></div>`:'<div class="tip">No location was recorded with this drive.</div>'}
+  <canvas id="dgChart" role="img" aria-label="Speed and force over time"></canvas><input type="range" id="dgPos" min="0" max="${Math.max(0,rows.length-1)}" value="${at}" aria-label="Moment in the drive"><div class="dgread" id="dgRead"></div>
+  <canvas id="dgOld" role="img" aria-label="Map of forces in this recording" style="margin-top:14px"></canvas><p class="muted small">Strongest in each direction (g)</p><div class="dgpk">${pkHTML(o.pk)}</div>
+  <div class="actions"><button class="btn" id="dgCsv">📊 Spreadsheet (CSV)</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" id="dgName">✎ Rename</button><button class="btn sm ghost" id="dgDel">🗑 Delete</button><button class="btn sm ghost" onclick="closeSheet(null)">Close</button></div>`);
+  let base=null;const remap=()=>{if(has)base=route($('#dgTrack'),pos,by==='g'?g:pos.map(p=>p&&p.v),by,street,()=>{if($('#dgTrack')&&base)move()})};
+  function move(){const r=rows[at];if(!r)return;const p=pos[at];o.lon=r[1];o.lat=r[2];o.mark=true;dial($('#dgOld'),o,0);chart($('#dgChart'),rows,g,pos,at);if(base)base.mark(p);
+   $('#dgRead').innerHTML=`<div>At ${dur(r[0])}<b>${p&&p.v!=null?Math.round(p.v)+' km/h':'– km/h'}</b></div><div>Force<b>${g[at].toFixed(2)} g</b></div><div>Direction<b style="font-size:.95rem">${words(r[1],r[2])}</b></div>`;
+   const l=$('#dgOpen');if(l){l.hidden=!p;if(p)l.href=`https://www.google.com/maps?q=${p.la.toFixed(6)},${p.lo.toFixed(6)}`}}
+  remap();move();
+  $('#dgPos').oninput=e=>{at=+e.target.value;move()};
+  if(has){$('#dgBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;by=b.dataset.v;document.querySelectorAll('#dgBy button').forEach(x=>x.classList.toggle('on',x===b));remap();move()};
+   $('#dgStreet').onclick=async()=>{if(!street&&!S.prefs.streets){if(!confirmStreets.on){confirmStreets.on=true;$('#dgStreet').textContent='🗺️ This asks openstreetmap.org for the area around your route. Tap again to allow';return}S.prefs.streets=true;save(1)}street=!street;$('#dgStreet').textContent=street?'🗺️ Hide streets':'🗺️ Show streets';remap();move()}}
+  $('#dgCsv').onclick=()=>csv(m,rows,fix);
+  $('#dgName').onclick=async()=>{const n=await ask({title:'Rename recording',input:title(m),ok:'Save'});if(n&&n.trim()){m.name=n.trim();await store.write(m,[]);drawList()}};
+  $('#dgDel').onclick=async()=>{if(await ask({title:'Delete this recording?',msg:'“'+esc(title(m))+'” will be gone from this phone.',ok:'Delete',danger:true})){await store.del(id);drawList();toast('Recording deleted')}}}
+ const confirmStreets={on:false};
+ function csv(m,rows,fix){const p=(n,k=2)=>String(n).padStart(k,'0'),f=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(),3)}`},pos=locate(rows,fix);
+  const t='time,seconds,accelerating_g (braking is negative),turning_right_g (left is negative),total_g,speed_kmh,latitude,longitude,gps_accuracy_m\r\n'+rows.map((r,i)=>{const q=pos[i];return[f(m.id+r[0]),(r[0]/1000).toFixed(2),r[1],r[2],Math.hypot(r[1],r[2]).toFixed(3),q&&q.v!=null?q.v.toFixed(1):'',q?q.la.toFixed(6):'',q?q.lo.toFixed(6):'',q?q.acc:''].join()}).join('\r\n');
+  const nm=(m.name||'drive').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'drive';download(new Blob([t],{type:'text/csv;charset=utf-8'}),nm+'-'+f(m.id).slice(0,16).replace(' ','-').replace(':','')+'.csv')}
+
+ /* --- drawing --- */
+ function canvas(c){const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2.5),W=Math.round(w*d),H=Math.round(h*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w,h,d]}
+ const RAMP={g:['#f3cfa6','#eba66b','#d9763c','#b5452a','#7a1f1f'],v:['#cfe6d6','#93c7a6','#4f9d78','#2f6b4f','#143d2b']},FF2='px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+ /* the route, on the same projection as web street maps so tiles can go underneath */
+ function route(c,pos,val,by,street,again){const pts=pos.filter(Boolean);let[x,w,h,d]=canvas(c);
+  const my=la=>{const q=Math.sin(la*DEG);return .5-Math.log((1+q)/(1-q))/(4*Math.PI)},mx=lo=>lo/360+.5;
+  let x0=1,x1=0,y0=1,y1=0;for(const p of pts){const a=mx(p.lo),b=my(p.la);x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
+  const size=Math.min((w-44)/Math.max(x1-x0,1e-9),(h-70)/Math.max(y1-y0,1e-9),256*2**18),cx=(x0+x1)/2,cy=(y0+y1)/2,X=p=>w/2+(mx(p.lo)-cx)*size,Y=p=>h/2-8+(my(p.la)-cy)*size;
+  const top=by==='g'?.4:Math.max(20,Math.ceil(val.reduce((a,v)=>Math.max(a,v||0),0)/20)*20),bin=v=>v==null?0:Math.min(4,Math.floor(v/top*5)),col=RAMP[by];
+  const over=document.createElement('canvas');over.width=c.width;over.height=c.height;const o=over.getContext('2d');o.setTransform(d,0,0,d,0,0);o.lineCap='round';
+  const seg=pos.map((p,i)=>i&&p&&pos[i-1]?i:0).filter(Boolean),run=(list,cl,lw)=>{o.strokeStyle=cl;o.lineWidth=lw;o.beginPath();for(const i of list){o.moveTo(X(pos[i-1]),Y(pos[i-1]));o.lineTo(X(pos[i]),Y(pos[i]))}o.stroke()};
+  run(seg,'#23241f',8);for(let b=0;b<5;b++)run(seg.filter(i=>bin(val[i])===b),col[b],5.5);
+  const tag=(t,p)=>{o.font='bold 13'+FF2;o.textAlign=X(p)>w-70?'right':'left';o.textBaseline='middle';const dx=X(p)>w-70?-10:10;o.lineWidth=4;o.strokeStyle='#fff';o.strokeText(t,X(p)+dx,Y(p)-10);o.fillStyle='#23241f';o.fillText(t,X(p)+dx,Y(p)-10)};
+  if(pts.length){tag('Start',pts[0]);if(Math.hypot(X(pts[0])-X(pts[pts.length-1]),Y(pts[0])-Y(pts[pts.length-1]))>30)tag('End',pts[pts.length-1])}
+  /* key and scale bar */
+  o.fillStyle='rgba(255,255,255,.88)';o.fillRect(0,h-24,w,24);col.forEach((k,i)=>{o.fillStyle=k;o.fillRect(34+i*20,h-17,20,10)});
+  o.font='13'+FF2;o.fillStyle='#23241f';o.textBaseline='middle';o.textAlign='right';o.fillText('0',28,h-11);o.textAlign='left';o.fillText(by==='g'?'0.4 g +':top+' km/h',140,h-11);
+  const mpp=40075017*Math.cos((pts[0]||{la:0}).la*DEG)/size,sb=niceStep(mpp*50),px=sb/mpp;o.textAlign='right';o.fillText(sb>=1000?sb/1000+' km':sb+' m',w-14-px,h-11);o.fillRect(w-8-px,h-12,px,3);
+  const tiles=[];let mk=null;
+  const paint=()=>{x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);for(const t of tiles)if(t.ok)x.drawImage(t.im,t.x,t.y,t.s+.6,t.s+.6);x.drawImage(over,0,0,w,h);
+   if(tiles.length){x.font='11'+FF2;x.textAlign='right';x.textBaseline='top';const t='© OpenStreetMap contributors',tw=x.measureText(t).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(w-tw-8,0,tw+8,17);x.fillStyle='#23241f';x.fillText(t,w-4,3)}
+   if(mk){x.fillStyle='#fff';x.strokeStyle='#23241f';x.lineWidth=4;x.beginPath();x.arc(X(mk),Y(mk),8,0,7);x.fill();x.stroke()}};
+  if(street&&pts.length){const z=Math.max(1,Math.min(18,Math.round(Math.log2(size/256)))),n=2**z,s=size/n,lx=cx*size-w/2,ly=cy*size-h/2+8;
+   for(let a=Math.floor(lx/s);a*s<lx+w;a++)for(let b=Math.floor(ly/s);b*s<ly+h;b++){if(b<0||b>=n)continue;const t={im:new Image(),x:a*s-lx,y:b*s-ly,s,ok:false};t.im.onload=()=>{t.ok=true;again()};t.im.onerror=()=>{if(!tiles.failed){tiles.failed=true;toast('Street map could not load. Check your internet connection.')}};t.im.src=`https://tile.openstreetmap.org/${z}/${((a%n)+n)%n}/${b}.png`;tiles.push(t)}}
+  return{mark(p){mk=p;paint()}}}
+ /* speed above, force below, sharing one time axis */
+ function chart(c,rows,g,pos,at){const[x,w,h]=canvas(c),X=i=>8+(w-16)*i/Math.max(1,rows.length-1),sp=pos.map(p=>p?p.v:null),hs=sp.some(v=>v!=null);
+  const band=(y0,y1,v,cl,name,unit,min,dp)=>{const mxv=Math.max(min,v.reduce((a,b)=>Math.max(a,b||0),0)),Y=q=>y1-(y1-y0-18)*q/mxv;x.strokeStyle='#e8e2d3';x.lineWidth=1;x.beginPath();x.moveTo(8,y1);x.lineTo(w-8,y1);x.stroke();
+   x.strokeStyle=cl;x.lineWidth=2;x.lineJoin='round';x.beginPath();const n=Math.max(1,Math.floor(v.length/(w*1.5)));let pen=false;for(let i=0;i<v.length;i+=n){let q=null;for(let j=i;j<Math.min(i+n,v.length);j++)if(v[j]!=null)q=Math.max(q==null?-1:q,v[j]);if(q==null){pen=false;continue}pen?x.lineTo(X(i),Y(q)):x.moveTo(X(i),Y(q));pen=true}x.stroke();
+   x.font='13'+FF2;x.fillStyle='#6f6b60';x.textAlign='left';x.textBaseline='top';x.fillText(name+', highest '+v.reduce((a,b)=>Math.max(a,b||0),0).toFixed(dp)+' '+unit,8,y0);
+   if(v[at]!=null){x.fillStyle=cl;x.beginPath();x.arc(X(at),Y(v[at]),5,0,7);x.fill()}};
+  x.strokeStyle='#23241f';x.lineWidth=1;x.beginPath();x.moveTo(X(at),0);x.lineTo(X(at),h);x.stroke();
+  if(hs){band(0,h/2-6,sp,'#2f6b4f','Speed','km/h',20,0);band(h/2+4,h-3,g,'#c8642b','Force','g',.3,2)}else band(0,h-3,g,'#c8642b','Force','g',.3,2)}
+ function dial(c,o,now){const w=c.clientWidth;if(!w)return;const d=Math.min(devicePixelRatio||1,2.5),W=Math.round(w*d);if(c.width!==W||c.height!==W){c.width=W;c.height=W}
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,w);
+  const m=w/2,R=m-2,k=felt?-1:1,top=Math.max(o.pk.b,o.pk.a,o.pk.l,o.pk.r),wantS=top>.98?1.5:top>.48?1:.5;o.scale=o.still?wantS:o.scale+(wantS-o.scale)*.12;
+  const u=(R-32)/o.scale,X=a=>m+k*a*u,Y=a=>m-k*a*u,FF='px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  x.fillStyle='#f5f2ea';x.beginPath();x.arc(m,m,R,0,7);x.fill();x.save();x.clip();x.fillStyle='#2f6b4f';
+  for(let r=0;r<N;r++)for(let q=0;q<N;q++){const v=o.grid[r*N+q];if(v>.04){x.globalAlpha=.18+.6*Math.min(1,Math.log1p(v*4)/Math.log1p(o.max*4));x.beginPath();x.arc(X((q-30)*CELL),Y((r-30)*CELL),CELL*u*.46,0,7);x.fill()}}
+  x.restore();x.strokeStyle='#cfc6b0';x.lineWidth=1.5;x.beginPath();x.moveTo(m-o.scale*u,m);x.lineTo(m+o.scale*u,m);x.moveTo(m,m-o.scale*u);x.lineTo(m,m+o.scale*u);x.stroke();
+  for(let i=1;i<=4;i++){const g=wantS*i/4;x.beginPath();x.arc(m,m,g*u,0,7);x.stroke()}
+  x.textAlign='center';x.textBaseline='middle';x.font='13'+FF;
+  for(const g of[wantS/2,wantS]){const z=g*u*.7071,t=g+' g',tw=x.measureText(t).width+8;x.fillStyle='#f5f2ea';x.fillRect(m+z-tw/2,m+z-9,tw,18);x.fillStyle='#6f6b60';x.fillText(t,m+z,m+z)}
+  x.font='bold 14'+FF;x.fillStyle='#23241f';const L=felt?['Braking','Accelerating','Right turn','Left turn']:['Accelerating','Braking','Left turn','Right turn'];
+  x.fillText(L[0],m,m-R+17);x.fillText(L[1],m,m+R-16);[[-1,L[2]],[1,L[3]]].forEach(([q,t])=>{x.save();x.translate(m+q*(R-17),m);x.rotate(q*Math.PI/2);x.fillText(t,0,0);x.restore()});
+  if(o.still&&!o.mark)return;
+  x.strokeStyle='#c8642b';x.lineCap='round';x.lineWidth=4;
+  for(let i=1;i<o.trail.length;i++){const a=o.trail[i-1],b=o.trail[i];x.globalAlpha=Math.max(0,.6*(1-(now-b[0])/1500));x.beginPath();x.moveTo(X(a[2]),Y(a[1]));x.lineTo(X(b[2]),Y(b[1]));x.stroke()}
+  x.globalAlpha=1;let dx=X(o.lat)-m,dy=Y(o.lon)-m;const h=Math.hypot(dx,dy),mx=R-16;if(h>mx){dx*=mx/h;dy*=mx/h}
+  x.lineWidth=5;x.beginPath();x.moveTo(m,m);x.lineTo(m+dx,m+dy);x.stroke();x.fillStyle='#c8642b';x.beginPath();x.arc(m+dx,m+dy,14,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke()}
+ const words=(lon,lat)=>{const a=lon<-.06?'Braking':lon>.06?'Accelerating':'',b=lat<-.06?'left turn':lat>.06?'right turn':'';return a&&b?a+', '+b:a||(b?b[0].toUpperCase()+b.slice(1):'Steady')};
+ let lastTxt=0;
+ function tick(once){const now=performance.now();dial($('#dgDial'),s,now);
+  if(once===true||now-lastTxt>140){lastTxt=now;clock();$('#dgV').textContent=speedNow()==null?'–':Math.round(speedNow());$('#dgGps').textContent=gpsMsg;$('#dgG').textContent=Math.hypot(s.lon,s.lat).toFixed(2);$('#dgPk').innerHTML=pkHTML(s.pk);
+   $('#dgWord').textContent=live?words(s.lon,s.lat):'Not started'}
+  if(once!==true&&visible)raf=requestAnimationFrame(tick)}
+ return{show(){visible=true;cancelAnimationFrame(raf);btns();drawList();tick()},hide(){visible=false;cancelAnimationFrame(raf)}}
+})();
+
 /* ---------- init ---------- */
 renderCal();renderPanel();
 if(!storageOK)toast('Note: this browser is not saving. Use backup files.');
