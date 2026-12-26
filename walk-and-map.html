@@ -1213,6 +1213,7 @@ function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toas
  m.checks.forEach(c=>{let r;try{r=evalCheck(checkRec(c),Pp)}catch(e){rows.push([c.type,'could not compute']);return}
   rows.push(c.type==='dist'?['Distance',nameOf(c.p),nameOf(c.q),c.d,DUNITS[c.dunit],r2(r.md),r2(r.err),r2(r.pct),grade(r.pct)[1]]:['Walk back',nameOf(c.p),nameOf(c.to),c.m.dist,DUNITS[c.m.dunit],r2(r.err),r2(r.err),r2(r.pct),grade(r.pct)[1]])});
  rows.push([],['MASSING'],['Name','Kind','Floors','Floor height (m)','Height (m)','Footprint (m²)','Floor area (m²)','Size','Note']);MS.rows().forEach(r=>rows.push(r));
+ {const b=briefOf(m);rows.push([],['MASSING BRIEF'],['Section','Question','Answer','Settled']);BRIEF.forEach(([t,qs])=>qs.forEach(([id,q])=>rows.push([t,q,(b.a[id]||'').trim(),b.d[id]?'yes':''])))}
  const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),fileName('csv'))}
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.map||!Array.isArray(d.map.points))throw 0;const id='m'+Date.now();d.map.nid=d.map.nid||999;d.map.features=d.map.features||[];d.map.checks=d.map.checks||[];S.maps[id]=d.map;S.current=id;
   if(d.calib&&await ask({title:'Load body numbers too?',msg:'This backup also has step and fist numbers. Use them instead of the ones on this phone? (Say yes if the same person measured.)',ok:'Yes, load them'}))S.calib=Object.assign(S.calib,d.calib);
@@ -1718,9 +1719,10 @@ const MS=(()=>{
   $('#mMove').classList.toggle('on',move);$('#mMove').disabled=!(sel&&find(sel)&&find(sel).kind==='block');
   if(sel&&!find(sel))sel=null;
   const head=`${su.up?'☀️':'🌙'} ${MON[(p.mMonth||6)-1]} 21 · ${timeTxt(p.mHour??15)}`,sub=g.solids.some(o=>o.show)?`${n.cov!=null?'Coverage '+fmt(n.cov,0)+'% · FAR '+fmt(n.far,2)+' · ':''}Tallest ${fmt(n.tall,1)} m`:'Add a block, or draw a Building shape on the Map';
-  if(!open&&!sel){el.innerHTML=`<button class="grab" onclick="MS.open()" aria-label="Show controls"></button><button class="peek" onclick="MS.open()"><span class="emo">🏗️</span><span class="grow"><small>Massing</small><span class="t">${head}</span><br><span class="c">${sub}</span></span><span class="chev">⌃</span></button>`;return}
+  if(!open&&!sel){const[bn,bt]=briefCount(M());el.innerHTML=`<button class="grab" onclick="MS.open()" aria-label="Show controls"></button><button class="peek" onclick="MS.open()"><span class="emo">🏗️</span><span class="grow"><small>Massing</small><span class="t">${head}</span><br><span class="c">${sub} · brief ${bn}/${bt}</span></span><span class="chev">⌃</span></button>`;return}
   let h=`<button class="grab" onclick="MS.open()" aria-label="Hide controls"></button>`;
   if(sel)h+=selHTML(find(sel),g);
+  {const[bn,bt]=briefCount(M());h+=`<button class="lrow" onclick="openBrief()" style="border:none;background:var(--bg);border-radius:14px;padding:12px 14px;margin:6px 0"><span class="ic">📝</span><span class="grow"><b>Massing brief</b><br><span class="muted small">${bn?bn+' of '+bt+' questions answered':'The questions to answer before shaping the building'}</span></span><span class="chev">›</span></button>`}
   h+=`<div class="card"><h3>Sun &amp; shadows</h3><div class="presets">${[3,6,9,12].map(m=>`<button type="button" class="${(p.mMonth||6)===m?'on':''}" onclick="MS.sun('mMonth',${m});MS.done(1)">21 ${MON[m-1]}</button>`).join('')}</div>
   <div class="lrowl"><label>Month</label><b id="msMonth">${MON[(p.mMonth||6)-1]}</b></div><input type="range" class="rng" min="1" max="12" step="1" value="${p.mMonth||6}" oninput="MS.sun('mMonth',this.value)" onchange="MS.done(1)">
   <div class="lrowl"><label>Time <span class="muted">(solar)</span></label><b id="msHour">${timeTxt(p.mHour??15)}</b></div><input type="range" class="rng" min="6" max="18" step="0.25" value="${p.mHour??15}" oninput="MS.sun('mHour',this.value)" onchange="MS.done(1)">
@@ -1771,11 +1773,43 @@ const MS=(()=>{
    playT=setInterval(()=>{p.mHour=Math.min(18,(p.mHour??6)+.25);draw();const hr=$('#msHour'),st=$('#msSun');if(hr)hr.textContent=timeTxt(p.mHour);if(st)st.textContent=sunTxt();if(p.mHour>=18){clearInterval(playT);playT=0;b.textContent='▶ Sun';save(1);render()}},120)},
   blockPolySteps(b){const k=kM();return blockPoly(b).map(p=>({x:p.x/k,y:p.y/k}))},
   rows(){const g=geom();return g.solids.map(o=>{const a=Math.abs(area(o.poly));return[o.name,o.kind==='block'?'Proposed block':'Existing building',o.floors,fmt(o.fh,2),fmt(o.h,2),fmt(a,2),fmt(a*o.floors,2),o.kind==='block'?fmt(o.ref.w,2)+' × '+fmt(o.ref.d,2)+' m, turned '+fmt(+o.ref.rot||0,0)+'°':'',o.show?'':'hidden']})},
-  refit(){fitted=null}
+  refit(){fitted=null},stats(){return nums(geom())}
  }})();
 function massHelp(){sheet(`<h3>Massing</h3><p class="small">Massing is the overall 3D bulk of buildings — how big, how tall and where — before any detail. Here you can try ideas on your measured plot.</p>
- <ul class="small" style="padding-left:20px"><li><b>Turn the view:</b> drag with one finger. <b>Zoom:</b> pinch, or ＋ / －. <b>⊤</b> looks straight down, <b>⟲</b> resets.</li><li><b>＋ Block</b> adds a proposed building. Tap a block to set its size, turn and floors; turn on <b>✋ Move</b> and drag to place it.</li><li><b>Existing buildings</b> are the Building shapes you drew on the Map. Tap one to set its floors.</li><li><b>▶ Sun</b> plays a day of shadows. Shadows use solar time (noon = sun highest) and fall on the ground only.</li><li><b>Coverage</b> is the share of the plot under buildings. <b>FAR</b> is total floor area divided by plot area.</li></ul>
+ <ul class="small" style="padding-left:20px"><li><b>Turn the view:</b> drag with one finger. <b>Zoom:</b> pinch, or ＋ / －. <b>⊤</b> looks straight down, <b>⟲</b> resets.</li><li><b>＋ Block</b> adds a proposed building. Tap a block to set its size, turn and floors; turn on <b>✋ Move</b> and drag to place it.</li><li><b>Existing buildings</b> are the Building shapes you drew on the Map. Tap one to set its floors.</li><li><b>▶ Sun</b> plays a day of shadows. Shadows use solar time (noon = sun highest) and fall on the ground only.</li><li><b>Massing brief</b> (in the panel) lists the questions to answer first — needs, site, sun and rain, open space, neighbours, arrival, cost and how you’ll judge options.</li><li><b>Coverage</b> is the share of the plot under buildings. <b>FAR</b> is total floor area divided by plot area.</li></ul>
  <div class="actions"><button class="btn" onclick="closeSheet(null)">Got it</button></div>`)}
+
+/* ---------- massing brief ---------- */
+const BRIEF=[
+ ['What does it need to hold?',[['n1','Which spaces, and about how big?','e.g. 3 bedrooms, kitchen about 12 m², sit-out, store'],['n2','Who uses it, now and in 10–20 years?','e.g. 4 people now, parents may move in'],['n3','Which spaces must be together, and which apart?','e.g. kitchen next to dining and work yard; bedrooms away from the road'],['n4','Will it grow later? How?','e.g. room for a first floor over the bedrooms']]],
+ ['What does the site allow?',[['s1','Plot size, shape, slope and access','e.g. gentle slope down to the east, gate on the south road'],['s2','What must stay?','e.g. the well, the mango tree, the drain along the west'],['s3','Building rules: setbacks, coverage, FAR, height','e.g. front 3 m, sides 1.2 m — check with the local body']]],
+ ['How does it meet the sun, rain and wind?',[['c1','Where does the harsh sun come from, and when?','Try ▶ Sun on 21 Mar, Jun and Dec afternoons'],['c2','Which way does the breeze come? Can air pass right through?','e.g. from the south-west in the monsoon'],['c3','How will heavy rain be shed and drained?','e.g. sloping roof, deep overhangs, water to the east corner'],['c4','Which outdoor spaces need shade, and when?','e.g. sit-out in the afternoon, drying yard in the morning sun']]],
+ ['What should stay open?',[['o1','Where are the courtyard, verandah, garden and work yard?',''],['o2','Is the open space one useful piece, or leftover strips?','']]],
+ ['How does it sit with its surroundings?',[['r1','What does it overlook, and what overlooks it?','e.g. neighbour’s upstairs window to the north'],['r2','Whose light or breeze will it block?','Check the shadow on neighbouring land'],['r3','Does its height and scale fit the street and neighbours?','']]],
+ ['How is it entered and moved through?',[['a1','Where do people, vehicles and deliveries arrive?',''],['a2','What is the sequence from gate to door to the main rooms?','e.g. public at the front, private at the back']]],
+ ['Is it simple and affordable?',[['k1','Is the shape compact and simple to build?','Fewer corners and roof joints cost less and leak less'],['k2','What budget or way of building limits the shape?','e.g. laterite walls, RCC roof, about ₹… total']]],
+ ['How will you judge the options?',[['j1','What will you judge the options by?','e.g. west wall shaded, garden at least 200 m², cost'],['j2','Which options did you try, and which won — why?','']]]];
+function briefOf(m){m.brief=m.brief||{a:{},d:{}};return m.brief}
+function briefCount(m){const b=briefOf(m);let n=0,t=0;BRIEF.forEach(([,qs])=>qs.forEach(([id])=>{t++;if((b.a[id]||'').trim()||b.d[id])n++}));return[n,t]}
+function briefAuto(id){const st=MS.stats();
+ if(id==='s1'&&st.plotA)return `From your map: plot ≈ ${fmt(st.plotA,0)} m² (${fmt(st.plotA/40.4686,2)} cents).`;
+ if(id==='s3'&&st.plotA)return `Now: coverage ${fmt(st.cov,0)}%, FAR ${fmt(st.far,2)}, tallest ${fmt(st.tall,1)} m.`;
+ if(id==='o2'&&st.plotA)return `Open land left ≈ ${fmt(Math.max(0,st.plotA-st.foot),0)} m² of ${fmt(st.plotA,0)} m².`;
+ return ''}
+function openBrief(){const m=M(),b=briefOf(m);let first=true;
+ const sec=BRIEF.map(([t,qs],si)=>{const n=qs.filter(([id])=>(b.a[id]||'').trim()||b.d[id]).length,openIt=first&&n<qs.length;if(openIt)first=false;
+  return `<details class="flat"${openIt?' open':''}><summary><span class="grow">${si+1}. ${t}</span><span class="st${n===qs.length?' ok':''}" data-bs="${si}">${n}/${qs.length}</span></summary><div class="in">${qs.map(([id,q,ph])=>{const au=briefAuto(id);return `<div class="lrowl"><label for="bq_${id}">${q}</label><label class="pill${b.d[id]?' on':''}" style="margin:0;flex:none"><input type="checkbox" data-bd="${id}" ${b.d[id]?'checked':''} style="display:none">${b.d[id]?'✓ Settled':'Settled?'}</label></div>${au?`<p class="muted small" style="margin:0 0 6px">${au}</p>`:''}<textarea id="bq_${id}" data-bq="${id}" rows="2" placeholder="${esc(ph)}">${esc(b.a[id]||'')}</textarea>`}).join('')}</div></details>`}).join('');
+ const[n,t]=briefCount(m);
+ sheet(`<div class="formhead"><h3>Massing brief</h3><button class="icon" onclick="closeSheet(null)" title="Close">✕</button></div><p class="muted small" style="margin-top:6px">Answer these before and while you try blocks. Short notes are enough. Mark a question <b>Settled</b> when you’ve decided. Saved as you type, with this map.</p><div class="prog" id="bProg">${[...Array(t)].map((_,i)=>`<span class="${i<n?'on':''}"></span>`).join('')}</div><p class="small" id="bCount" style="margin:4px 0 8px">${n} of ${t} answered</p>${sec}
+ <div class="row" style="margin-top:14px"><button class="btn sm ghost" onclick="copyBrief()">📋 Copy as text</button><button class="btn sm" onclick="closeSheet(null)">Done</button></div>`);
+ const box=$('#modal .sheet');let tm=0;
+ box.oninput=e=>{const q=e.target.dataset.bq;if(q){b.a[q]=e.target.value;clearTimeout(tm);tm=setTimeout(()=>{save();briefRefresh()},400)}};
+ box.onchange=e=>{const d=e.target.dataset.bd;if(d){b.d[d]=e.target.checked;const l=e.target.parentElement;l.classList.toggle('on',e.target.checked);l.lastChild.textContent=e.target.checked?'✓ Settled':'Settled?';save();briefRefresh()}};
+}
+function briefRefresh(){const m=M(),b=briefOf(m),[n,t]=briefCount(m);const c=$('#bCount');if(c)c.textContent=`${n} of ${t} answered`;const p=$('#bProg');if(p)[...p.children].forEach((s,i)=>s.classList.toggle('on',i<n));
+ BRIEF.forEach(([,qs],si)=>{const e=document.querySelector(`[data-bs="${si}"]`);if(!e)return;const k=qs.filter(([id])=>(b.a[id]||'').trim()||b.d[id]).length;e.textContent=`${k}/${qs.length}`;e.classList.toggle('ok',k===qs.length)});MS.done(1)}
+function briefText(m){const b=briefOf(m);return `Massing brief — ${m.name}\n`+BRIEF.map(([t,qs],si)=>`\n${si+1}. ${t}\n`+qs.map(([id,q])=>`- ${q}${b.d[id]?' [settled]':''}\n  ${(b.a[id]||'').trim()||'—'}`).join('\n')).join('\n')}
+function copyBrief(){const t=briefText(M());(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Brief copied — paste it anywhere'),()=>{sheet(`<h3>Copy the brief</h3><textarea rows="14" style="width:100%">${esc(t)}</textarea><div class="actions"><button class="btn" onclick="closeSheet(null)">Close</button></div>`)})}
 
 /* ---------- welcome ---------- */
 let welI=0;
