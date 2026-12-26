@@ -7,13 +7,11 @@ It is a single HTML file that runs fully offline in any modern browser (Chrome o
 ## How to use
 
 1. Download `walk-and-map.html` and open it in a browser. No install or internet needed.
-2. Follow the tabs at the bottom:
-   - **Learn**: the core idea and a step-by-step plan.
-   - **Tools**: how to make measuring tools from rope, sticks, stones and paper (knotted rope, 3-4-5 right-angle rope, shadow stick for north, hand angles, slope measurement and more).
-   - **Calibrate**: measure your own step and fist size so your body becomes a reliable ruler.
-   - **Map**: add points, join them into shapes (with areas in m², cents and sq ft) and run accuracy checks.
-   - **Helpers**: calculators for far distances, tree height, and angle and length conversion.
-   - **Drive**: live speed and g-force for the car, with recordings and a route map.
+2. A short welcome explains the idea, then the app opens on the map. The tabs at the bottom are:
+   - **Map**: the map itself. Add points, join them into shapes (with areas in m², cents and sq ft) and run accuracy checks. Lists and saving are in the drawer under the map.
+   - **Guide**: the core idea, cards for making each tool from rope, sticks, stones and paper, and calculators for far distances, tree height and conversions.
+   - **Me**: measure your own step, fist and phone holding height once, plus advanced settings.
+   - **Drive**: a separate g-force and speed recorder for car journeys.
 
 ## Features
 
@@ -22,7 +20,7 @@ It is a single HTML file that runs fully offline in any modern browser (Chrome o
 - Optional phone compass for "Walk from a known point": direction from north, or the angle between a known point and the new one.
 - Optional phone tilt distance: aim the camera at where an object meets the ground and the tilt gives the distance (best at 2–6 m; calibrate once against a known distance).
 - Drive g-force: with the phone fixed in a car mount, a dial shows braking, acceleration and cornering forces next to GPS speed. Tap Record to save force, speed and location on the device. Each recording opens as a route coloured by force or speed, on a map you can zoom, with GPS gaps shown as dashed lines and both charts lined up, and exports as a spreadsheet (CSV). Street maps from OpenStreetMap load only if you ask for them. Needs the web link, not a downloaded file, on most phones.
-- Tap points on the map to choose them in forms.
+- Tap points on the map to choose them in forms, and an optional one-question-at-a-time mode for beginners.
 - Notes and observation dates on each point.
 - Accuracy checks graded by percentage error.
 - Export as a picture (PNG), print, spreadsheet (CSV) of every measurement, or a JSON backup.
