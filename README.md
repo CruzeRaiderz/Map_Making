@@ -9,6 +9,7 @@ It is a single HTML file that runs fully offline in any modern browser (Chrome o
 1. Download `walk-and-map.html` and open it in a browser. No install or internet needed.
 2. A short welcome explains the idea, then the app opens on the map. The tabs at the bottom are:
    - **Map**: the map itself. Add points, join them into shapes (with areas in m², cents and sq ft) and run accuracy checks. Lists and saving are in the drawer under the map.
+   - **Massing**: a simple 3D view of your plot. Give existing buildings floors, add proposed blocks (size, turn, floors, drag to place), play the sun through any month to see shadows for your latitude, and read footprint, floor area, coverage, FAR and distance to the boundary.
    - **Guide**: the core idea, cards for making each tool from rope, sticks, stones and paper, and calculators for far distances, tree height and conversions.
    - **Me**: measure your own step, fist and phone holding height once, plus advanced settings.
    - **Drive**: a separate g-force and speed recorder for car journeys.
