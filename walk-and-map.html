@@ -167,7 +167,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);b
 .dgnow{display:grid;grid-template-columns:1fr 1fr;gap:8px;white-space:nowrap}
 .dgnow b{font-size:2.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .dgst{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#dgTrack{display:block;width:100%;height:260px;border-radius:12px;background:var(--bg);margin-top:8px}
+.dgmap{position:relative;margin-top:8px}
+#dgTrack{display:block;width:100%;height:min(48vh,380px);border-radius:12px;background:var(--bg);touch-action:pan-y}
+#dgTrack.zoomed{touch-action:none;cursor:grab}
 #dgChart{display:block;width:100%;height:150px;margin-top:10px}
 #dgPos{width:100%;margin:0;height:36px;accent-color:var(--acc)}
 .dgread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:.8rem;color:var(--soft)}
@@ -1396,17 +1398,26 @@ const DG=(()=>{
  async function recStop(){if(!rec)return;await flush();const left=rec.buf.length;rec=null;btns();await drawList();toast(left?'Some readings could not be saved':'Recording saved')}
 
  /* --- GPS: about one fix a second --- */
- let watch=null,gps=null,gpsMsg='';
+ let watch=null,gps=null,gpsMsg='',near=[],nudge=0,asked=0;
  const metres=(a,b)=>{const k=Math.cos((a.la+b.la)/2*DEG);return Math.hypot(b.la-a.la,(b.lo-a.lo)*k)*111320};
- function onFix(p){const c=p.coords,f={t:Date.now(),la:c.latitude,lo:c.longitude,acc:c.accuracy,v:c.speed!=null&&c.speed>=0?c.speed*3.6:null},o=gps;
-  if(f.v==null&&o&&f.acc<30&&o.acc<30){const dt=(f.t-o.t)/1000;if(dt>.4&&dt<10)f.v=metres(o,f)/dt*3.6;else if(dt<=.4)f.v=o.v}
-  gps=f;gpsMsg='GPS ±'+Math.round(f.acc)+' m';
-  if(rec&&f.acc<=100){const m=rec.meta,q=rec.prev;if(f.v!=null&&f.acc<=30)m.vmax=Math.max(m.vmax||0,f.v);if(q&&f.v>3&&f.t-q.t<15000)m.km+=metres(q,f)/1000;rec.prev=f;
-   rec.fix.push([f.t-m.id,+f.la.toFixed(6),+f.lo.toFixed(6),f.v==null?null:+f.v.toFixed(1),Math.round(f.acc)])}}
- function gpsStart(){if(watch!=null)return;if(!navigator.geolocation){gpsMsg='No GPS here';return}gpsMsg='Finding GPS…';
-  watch=navigator.geolocation.watchPosition(onFix,e=>{if(e.code===1){gpsMsg='Location not allowed';gpsStop()}else if(!gps||Date.now()-gps.t>5000)gpsMsg='No GPS signal'},{enableHighAccuracy:true,maximumAge:0,timeout:15000})}
- function gpsStop(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;gps=null}
- const speedNow=()=>gps&&gps.v!=null&&Date.now()-gps.t<5000?gps.v:null;
+ /* speed from two positions; movement smaller than the GPS error counts as standing still */
+ const between=(a,b)=>{const d=metres(a,b);return d<Math.max(8,(a.acc+b.acc)/3)?0:d/((b.t-a.t)/1000)*3.6};
+ function onFix(p){const c=p.coords,now=Date.now(),t=Math.abs(now-p.timestamp)<60000?p.timestamp:now;if(gps&&t<=gps.t)return;
+  const own=c.speed!=null&&c.speed>=0?c.speed*3.6:null,f={t,la:c.latitude,lo:c.longitude,acc:c.accuracy,v:own};
+  if(f.acc<=100){if(own==null){near=near.filter(q=>t-q.t<30000);const q=near.filter(q=>t-q.t>=4000).pop();if(q)f.v=between(q,f)}near.push(f);if(near.length>40)near.shift()}
+  gps=f;
+  if(rec&&t>=rec.meta.id){const m=rec.meta;if(own!=null&&f.acc<=50)m.vmax=Math.max(m.vmax||0,own);
+   if(f.acc<=100){const q=rec.prev;if(!q)rec.prev=f;else{const d=metres(q,f);if(d>Math.max(20,f.acc)){m.km+=d/1000;rec.prev=f}}}
+   rec.fix.push([t-m.id,+f.la.toFixed(6),+f.lo.toFixed(6),own==null?null:+own.toFixed(1),Math.round(f.acc)])}}
+ const GO={enableHighAccuracy:true,maximumAge:0,timeout:15000},onErr=e=>{if(e.code===1){gpsStop();gpsMsg='Location not allowed'}};
+ function gpsStart(){if(watch!=null)return;if(!navigator.geolocation){gpsMsg='No GPS here';return}gpsMsg='';
+  watch=navigator.geolocation.watchPosition(onFix,onErr,GO);asked=Date.now();
+  /* some phones go quiet: after 4 silent seconds ask again, after 20 start afresh */
+  nudge=setInterval(()=>{if(document.hidden||watch==null)return;const now=Date.now();if(now-Math.max(gps?gps.t:0,asked)>20000){navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(onFix,onErr,GO);asked=now}
+   else if(gps&&now-gps.t>4000)navigator.geolocation.getCurrentPosition(onFix,onErr,GO)},4000)}
+ function gpsStop(){if(watch!=null)navigator.geolocation.clearWatch(watch);clearInterval(nudge);watch=null;gps=null;near=[]}
+ const gpsText=()=>{if(watch==null)return gpsMsg;if(!gps)return'Finding GPS…';const a=Math.round((Date.now()-gps.t)/1000);return a>8?'No GPS for '+a+' s':(gps.acc>40?'Weak GPS ±':'GPS ±')+Math.round(gps.acc)+' m'};
+ const speedNow=()=>gps&&gps.v!=null&&gps.acc<=100&&Date.now()-gps.t<8000?gps.v:null;
 
  /* --- sensors --- */
  let cal=null,zero=null,ori=null,got=0,sign=1,lp,slow,om=99,align,yaw=0,lastT=0,moved=false,on=false;
@@ -1464,59 +1475,110 @@ const DG=(()=>{
   const l=metas.filter(m=>!rec||m.id!==rec.meta.id);
   $('#dgList').innerHTML=(l.map(m=>`<button class="lrow" data-id="${m.id}"><span class="ic">🚗</span><span class="grow"><b>${esc(title(m))}</b><br><span class="muted small">${dur(m.end-m.id)}${m.km>.05?' · '+m.km.toFixed(1)+' km':''}${m.vmax!=null?' · top '+Math.round(m.vmax)+' km/h':''} · ${Math.max(m.pk.b,m.pk.a,m.pk.l,m.pk.r).toFixed(2)} g</span></span><span class="chev">›</span></button>`).join('')||'<div class="empty">No recordings yet. Tap <b>● Record</b> to start one.</div>')+(mem?'<div class="warnbox">This browser is not allowing saving. Recordings will be lost when you close the page, so save each one as a spreadsheet.</div>':'')}
  $('#dgList').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openRec(+b.dataset.id)};
-/* position at a moment, between the two GPS fixes around it; null where GPS dropped out */
- function locate(rows,fix){let j=0;return rows.map(r=>{while(j<fix.length-1&&fix[j+1][0]<=r[0])j++;const a=fix[j],b=fix[j+1];if(!a||a[0]>r[0])return null;
-  if(!b)return r[0]-a[0]<3000?{la:a[1],lo:a[2],v:a[3],acc:a[4]}:null;if(b[0]-a[0]>10000)return null;
-  const k=(r[0]-a[0])/(b[0]-a[0]||1);return{la:a[1]+(b[1]-a[1])*k,lo:a[2]+(b[2]-a[2])*k,v:a[3]==null||b[3]==null?a[3]:a[3]+(b[3]-a[3])*k,acc:a[4]}})}
+/* Tidy the stored fixes: drop poor ones and impossible jumps, and work out speed where the phone gave none. */
+ function tidy(raw){let f=raw.map(a=>({t:a[0],la:a[1],lo:a[2],v:a[3],acc:a[4]})).filter(a=>a.acc<=100).filter((a,i,l)=>!i||a.t>l[i-1].t);
+  const fast=(a,b)=>metres(a,b)-a.acc-b.acc>(b.t-a.t)/1000*50;
+  f=f.filter((a,i)=>!(i&&i<f.length-1&&fast(f[i-1],a)&&fast(a,f[i+1])));
+  /* the first recordings stored speeds worked out from two neighbouring fixes, which are jumpy: work those out again */
+  f.forEach((a,i)=>{const b=f[i-1];a.own=a.v!=null&&!(b&&a.v>0&&Math.abs(metres(b,a)/(a.t-b.t)*3600-a.v)<a.v*.03+.3)});
+  f.forEach((a,i)=>{if(a.own)return;let j=i,k=i;while(f[k].t-f[j].t<8000&&(j>0||k<f.length-1)){if(j>0&&(k===f.length-1||a.t-f[j-1].t<=f[k+1].t-a.t))j--;else k++}a.v=k>j?between(f[j],f[k]):null});
+  let km=0,q=f[0];for(const a of f){const d=metres(q,a);if(d>Math.max(20,a.acc)){km+=d/1000;q=a}}
+  const gaps=f.slice(1).map((a,i)=>a.t-f[i].t).sort((a,b)=>a-b),mid=l=>l.length?l[Math.floor(l.length/2)]:0;
+  return{f,km,vmax:f.reduce((m,a)=>a.v==null?m:Math.max(m||0,a.v),null),every:mid(gaps)/1000,longest:gaps[gaps.length-1]||0,acc:mid(f.map(a=>a.acc).sort((a,b)=>a-b)),own:f.filter(a=>a.own).length,dropped:raw.length-f.length}}
+ /* where the car was at each reading; est marks a straight-line guess across a GPS gap of over 10 seconds */
+ function locate(rows,f){let j=0;return rows.map(r=>{while(j<f.length-1&&f[j+1].t<=r[0])j++;const a=f[j],b=f[j+1];if(!a||a.t>r[0])return null;
+  if(!b)return r[0]-a.t<3000?{la:a.la,lo:a.lo,v:a.v,acc:a.acc,own:a.own}:null;
+  const k=(r[0]-a.t)/(b.t-a.t),est=b.t-a.t>10000;return{la:a.la+(b.la-a.la)*k,lo:a.lo+(b.lo-a.lo)*k,v:est?between(a,b):a.v==null||b.v==null?a.v:a.v+(b.v-a.v)*k,acc:a.acc,own:a.own&&b.own&&!est,est,seg:j}})}
  async function openRec(id){const m=metas.find(x=>x.id===id);let rows,fix;try{({rows,fix}=await store.data(id))}catch(e){toast('Could not open this recording');return}
   const o=fresh();rows.forEach((r,i)=>put(o,r[1],r[2],i?Math.min(.3,(r[0]-rows[i-1][0])/1000):.1));o.still=true;
-  const pos=locate(rows,fix),has=pos.some(Boolean),g=rows.map(r=>Math.hypot(r[1],r[2]));let at=g.reduce((b,v,i)=>v>g[b]?i:b,0),by='g',street=false;
+  const gp=tidy(fix),pos=locate(rows,gp.f),has=pos.some(Boolean),g=rows.map(r=>Math.hypot(r[1],r[2]));let at=g.reduce((b,v,i)=>v>g[b]?i:b,0),by='g',street=!!S.prefs.streets;
+  if(has&&!(rec&&rec.meta.id===id)&&(m.km!==gp.km||m.vmax!==gp.vmax)){m.km=gp.km;m.vmax=gp.vmax;store.write(m,[]).then(drawList)}
   sheet(`<h3>🚗 ${esc(title(m))}</h3><p class="muted small">${new Date(m.id).toLocaleString()} · ${dur(m.end-m.id)}${m.km>.05?' · '+m.km.toFixed(1)+' km':''}${m.vmax!=null?' · top speed '+Math.round(m.vmax)+' km/h':''}</p>
-  ${has?`<div class="seg" id="dgBy"><button type="button" data-v="g" class="on">Route by force</button><button type="button" data-v="v">Route by speed</button></div><canvas id="dgTrack" role="img" aria-label="Your route, darker where the value is higher"></canvas><div class="fieldlinks"><button type="button" class="slopebtn" id="dgStreet">🗺️ Show streets</button><a class="slopebtn" id="dgOpen" target="_blank" rel="noopener">📍 Open this spot in Google Maps</a></div>`:'<div class="tip">No location was recorded with this drive.</div>'}
+  ${has?`<div class="seg" id="dgBy"><button type="button" data-v="g" class="on">Route by force</button><button type="button" data-v="v">Route by speed</button></div><div class="dgmap"><canvas id="dgTrack" role="img" aria-label="Your route, darker where the value is higher"></canvas><div class="mtools"><button type="button" id="dgIn" aria-label="Zoom in">＋</button><button type="button" id="dgOut" aria-label="Zoom out">－</button><button type="button" id="dgFit" aria-label="Show whole route">⤢</button></div></div><p class="muted small">Pinch or use ＋ to zoom, drag to move, tap the route to see that moment.${pos.some(p=>p&&p.est)?' Dashed lines are GPS gaps, joined with a straight guess.':''}</p><div class="fieldlinks"><button type="button" class="slopebtn" id="dgStreet">${street?'🗺️ Hide streets':'🗺️ Show streets'}</button><a class="slopebtn" id="dgOpen" target="_blank" rel="noopener">📍 Open this spot in Google Maps</a></div>`:'<div class="tip">No location was recorded with this drive.</div>'}
   <canvas id="dgChart" role="img" aria-label="Speed and force over time"></canvas><input type="range" id="dgPos" min="0" max="${Math.max(0,rows.length-1)}" value="${at}" aria-label="Moment in the drive"><div class="dgread" id="dgRead"></div>
   <canvas id="dgOld" role="img" aria-label="Map of forces in this recording" style="margin-top:14px"></canvas><p class="muted small">Strongest in each direction (g)</p><div class="dgpk">${pkHTML(o.pk)}</div>
+  ${has?`<p class="muted small"><b>GPS quality:</b> ${gp.f.length} good positions, usually one every ${fmt(gp.every,0)} s, longest gap ${dur(gp.longest)}, accuracy about ±${gp.acc} m.${gp.dropped?` ${gp.dropped} poor ones ignored.`:''} ${gp.own>gp.f.length/2?'Speed is from GPS.':'Speed is mostly worked out from the positions, so treat it as approximate.'}</p>`:''}
   <div class="actions"><button class="btn" id="dgCsv">📊 Spreadsheet (CSV)</button></div><div class="row" style="margin-top:8px"><button class="btn sm ghost" id="dgName">✎ Rename</button><button class="btn sm ghost" id="dgDel">🗑 Delete</button><button class="btn sm ghost" onclick="closeSheet(null)">Close</button></div>`);
-  let base=null;const remap=()=>{if(has)base=route($('#dgTrack'),pos,by==='g'?g:pos.map(p=>p&&p.v),by,street,()=>{if($('#dgTrack')&&base)move()})};
+  const base=has?route($('#dgTrack'),pos,i=>{at=i;$('#dgPos').value=i;move()}):null,remap=()=>{if(base)base.set(by==='g'?g:pos.map(p=>p&&p.v),by,street)};
   function move(){const r=rows[at];if(!r)return;const p=pos[at];o.lon=r[1];o.lat=r[2];o.mark=true;dial($('#dgOld'),o,0);chart($('#dgChart'),rows,g,pos,at);if(base)base.mark(p);
-   $('#dgRead').innerHTML=`<div>At ${dur(r[0])}<b>${p&&p.v!=null?Math.round(p.v)+' km/h':'– km/h'}</b></div><div>Force<b>${g[at].toFixed(2)} g</b></div><div>Direction<b style="font-size:.95rem">${words(r[1],r[2])}</b></div>`;
+   $('#dgRead').innerHTML=`<div>At ${dur(r[0])}<b>${p&&p.v!=null?(p.own?'':'≈ ')+Math.round(p.v)+' km/h':'– km/h'}</b></div><div>Force<b>${g[at].toFixed(2)} g</b></div><div>Direction<b style="font-size:.95rem">${words(r[1],r[2])}</b></div>`;
    const l=$('#dgOpen');if(l){l.hidden=!p;if(p)l.href=`https://www.google.com/maps?q=${p.la.toFixed(6)},${p.lo.toFixed(6)}`}}
   remap();move();
   $('#dgPos').oninput=e=>{at=+e.target.value;move()};
-  if(has){$('#dgBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;by=b.dataset.v;document.querySelectorAll('#dgBy button').forEach(x=>x.classList.toggle('on',x===b));remap();move()};
+  if(has){$('#dgIn').onclick=()=>base.zoom(2);$('#dgOut').onclick=()=>base.zoom(.5);$('#dgFit').onclick=()=>base.fit();
+   $('#dgBy').onclick=e=>{const b=e.target.closest('button');if(!b)return;by=b.dataset.v;document.querySelectorAll('#dgBy button').forEach(x=>x.classList.toggle('on',x===b));remap();move()};
    $('#dgStreet').onclick=async()=>{if(!street&&!S.prefs.streets){if(!confirmStreets.on){confirmStreets.on=true;$('#dgStreet').textContent='🗺️ This asks openstreetmap.org for the area around your route. Tap again to allow';return}S.prefs.streets=true;save(1)}street=!street;$('#dgStreet').textContent=street?'🗺️ Hide streets':'🗺️ Show streets';remap();move()}}
   $('#dgCsv').onclick=()=>csv(m,rows,fix);
   $('#dgName').onclick=async()=>{const n=await ask({title:'Rename recording',input:title(m),ok:'Save'});if(n&&n.trim()){m.name=n.trim();await store.write(m,[]);drawList()}};
   $('#dgDel').onclick=async()=>{if(await ask({title:'Delete this recording?',msg:'“'+esc(title(m))+'” will be gone from this phone.',ok:'Delete',danger:true})){await store.del(id);drawList();toast('Recording deleted')}}}
  const confirmStreets={on:false};
- function csv(m,rows,fix){const p=(n,k=2)=>String(n).padStart(k,'0'),f=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(),3)}`},pos=locate(rows,fix);
-  const t='time,seconds,accelerating_g (braking is negative),turning_right_g (left is negative),total_g,speed_kmh,latitude,longitude,gps_accuracy_m\r\n'+rows.map((r,i)=>{const q=pos[i];return[f(m.id+r[0]),(r[0]/1000).toFixed(2),r[1],r[2],Math.hypot(r[1],r[2]).toFixed(3),q&&q.v!=null?q.v.toFixed(1):'',q?q.la.toFixed(6):'',q?q.lo.toFixed(6):'',q?q.acc:''].join()}).join('\r\n');
+ function csv(m,rows,fix){const p=(n,k=2)=>String(n).padStart(k,'0'),f=ms=>{const d=new Date(ms);return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(),3)}`},pos=locate(rows,tidy(fix).f);
+  const t='time,seconds,accelerating_g (braking is negative),turning_right_g (left is negative),total_g,speed_kmh,latitude,longitude,gps_accuracy_m,position_from,speed_from\r\n'+rows.map((r,i)=>{const q=pos[i];return[f(m.id+r[0]),(r[0]/1000).toFixed(2),r[1],r[2],Math.hypot(r[1],r[2]).toFixed(3),q&&q.v!=null?q.v.toFixed(1):'',q?q.la.toFixed(6):'',q?q.lo.toFixed(6):'',q&&!q.est?q.acc:'',q?(q.est?'estimated':'gps'):'',q&&q.v!=null?(q.own?'gps':'positions'):''].join()}).join('\r\n');
   const nm=(m.name||'drive').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'drive';download(new Blob([t],{type:'text/csv;charset=utf-8'}),nm+'-'+f(m.id).slice(0,16).replace(' ','-').replace(':','')+'.csv')}
 
  /* --- drawing --- */
  function canvas(c){const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2.5),W=Math.round(w*d),H=Math.round(h*d);if(c.width!==W||c.height!==H){c.width=W;c.height=H}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w,h,d]}
  const RAMP={g:['#f3cfa6','#eba66b','#d9763c','#b5452a','#7a1f1f'],v:['#cfe6d6','#93c7a6','#4f9d78','#2f6b4f','#143d2b']},FF2='px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
  /* the route, on the same projection as web street maps so tiles can go underneath */
- function route(c,pos,val,by,street,again){const pts=pos.filter(Boolean);let[x,w,h,d]=canvas(c);
-  const my=la=>{const q=Math.sin(la*DEG);return .5-Math.log((1+q)/(1-q))/(4*Math.PI)},mx=lo=>lo/360+.5;
-  let x0=1,x1=0,y0=1,y1=0;for(const p of pts){const a=mx(p.lo),b=my(p.la);x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
-  const size=Math.min((w-44)/Math.max(x1-x0,1e-9),(h-70)/Math.max(y1-y0,1e-9),256*2**18),cx=(x0+x1)/2,cy=(y0+y1)/2,X=p=>w/2+(mx(p.lo)-cx)*size,Y=p=>h/2-8+(my(p.la)-cy)*size;
-  const top=by==='g'?.4:Math.max(20,Math.ceil(val.reduce((a,v)=>Math.max(a,v||0),0)/20)*20),bin=v=>v==null?0:Math.min(4,Math.floor(v/top*5)),col=RAMP[by];
-  const over=document.createElement('canvas');over.width=c.width;over.height=c.height;const o=over.getContext('2d');o.setTransform(d,0,0,d,0,0);o.lineCap='round';
-  const seg=pos.map((p,i)=>i&&p&&pos[i-1]?i:0).filter(Boolean),run=(list,cl,lw)=>{o.strokeStyle=cl;o.lineWidth=lw;o.beginPath();for(const i of list){o.moveTo(X(pos[i-1]),Y(pos[i-1]));o.lineTo(X(pos[i]),Y(pos[i]))}o.stroke()};
-  run(seg,'#23241f',8);for(let b=0;b<5;b++)run(seg.filter(i=>bin(val[i])===b),col[b],5.5);
-  const tag=(t,p)=>{o.font='bold 13'+FF2;o.textAlign=X(p)>w-70?'right':'left';o.textBaseline='middle';const dx=X(p)>w-70?-10:10;o.lineWidth=4;o.strokeStyle='#fff';o.strokeText(t,X(p)+dx,Y(p)-10);o.fillStyle='#23241f';o.fillText(t,X(p)+dx,Y(p)-10)};
-  if(pts.length){tag('Start',pts[0]);if(Math.hypot(X(pts[0])-X(pts[pts.length-1]),Y(pts[0])-Y(pts[pts.length-1]))>30)tag('End',pts[pts.length-1])}
-  /* key and scale bar */
-  o.fillStyle='rgba(255,255,255,.88)';o.fillRect(0,h-24,w,24);col.forEach((k,i)=>{o.fillStyle=k;o.fillRect(34+i*20,h-17,20,10)});
-  o.font='13'+FF2;o.fillStyle='#23241f';o.textBaseline='middle';o.textAlign='right';o.fillText('0',28,h-11);o.textAlign='left';o.fillText(by==='g'?'0.4 g +':top+' km/h',140,h-11);
-  const mpp=40075017*Math.cos((pts[0]||{la:0}).la*DEG)/size,sb=niceStep(mpp*50),px=sb/mpp;o.textAlign='right';o.fillText(sb>=1000?sb/1000+' km':sb+' m',w-14-px,h-11);o.fillRect(w-8-px,h-12,px,3);
-  const tiles=[];let mk=null;
-  const paint=()=>{x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);for(const t of tiles)if(t.ok)x.drawImage(t.im,t.x,t.y,t.s+.6,t.s+.6);x.drawImage(over,0,0,w,h);
-   if(tiles.length){x.font='11'+FF2;x.textAlign='right';x.textBaseline='top';const t='© OpenStreetMap contributors',tw=x.measureText(t).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(w-tw-8,0,tw+8,17);x.fillStyle='#23241f';x.fillText(t,w-4,3)}
-   if(mk){x.fillStyle='#fff';x.strokeStyle='#23241f';x.lineWidth=4;x.beginPath();x.arc(X(mk),Y(mk),8,0,7);x.fill();x.stroke()}};
-  if(street&&pts.length){const z=Math.max(1,Math.min(18,Math.round(Math.log2(size/256)))),n=2**z,s=size/n,lx=cx*size-w/2,ly=cy*size-h/2+8;
-   for(let a=Math.floor(lx/s);a*s<lx+w;a++)for(let b=Math.floor(ly/s);b*s<ly+h;b++){if(b<0||b>=n)continue;const t={im:new Image(),x:a*s-lx,y:b*s-ly,s,ok:false};t.im.onload=()=>{t.ok=true;again()};t.im.onerror=()=>{if(!tiles.failed){tiles.failed=true;toast('Street map could not load. Check your internet connection.')}};t.im.src=`https://tile.openstreetmap.org/${z}/${((a%n)+n)%n}/${b}.png`;tiles.push(t)}}
-  return{mark(p){mk=p;paint()}}}
+ const tileCache=new Map();
+ function route(c,pos,pick){
+  const my=la=>{const q=Math.sin(la*DEG);return .5-Math.log((1+q)/(1-q))/(4*Math.PI)},pt=pos.map(p=>p&&[p.lo/360+.5,my(p.la)]),got=pt.filter(Boolean),TOP=256*2**19;
+  let x0=1,x1=0,y0=1,y1=0;for(const[a,b]of got){x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)}
+  let val=[],by='g',street=false,mk=null,cx,cy,size,home,w=c.clientWidth,h=c.clientHeight,raf=0,failed=false;
+  const X=a=>w/2+(a-cx)*size,Y=b=>h/2-8+(b-cy)*size,soon=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(c.isConnected)paint()})};
+  const keep=()=>{cx=Math.min(x1,Math.max(x0,cx));cy=Math.min(y1,Math.max(y0,cy))};
+  function fit(){home=size=Math.min((w-64)/Math.max(x1-x0,1e-9),(h-74)/Math.max(y1-y0,1e-9),256*2**18);cx=(x0+x1)/2;cy=(y0+y1)/2;c.classList.remove('zoomed');soon()}
+  /* zoom so that the spot under (px,py) stays where it is */
+  function zoom(k,px,py){const n=Math.min(TOP,size*k);if(n<=home*1.001){fit();return}
+   cx+=(px-w/2)*(1/size-1/n);cy+=(py-h/2+8)*(1/size-1/n);size=n;c.classList.add('zoomed');keep();soon()}
+  function tile(z,a,b,load){const n=2**z,k=z+'/'+((a%n)+n)%n+'/'+b;let t=tileCache.get(k);
+   if(!t&&load){t={im:new Image(),ok:false};t.im.onload=()=>{t.ok=true;soon()};
+    t.im.onerror=()=>{tileCache.delete(k);if(!failed){failed=true;toast('Street map could not load. Check your internet connection.')}};
+    t.im.src=`https://tile.openstreetmap.org/${k}.png`;tileCache.set(k,t);if(tileCache.size>400)tileCache.delete(tileCache.keys().next().value)}
+   return t&&t.im.complete&&t.im.naturalWidth?t.im:null}
+  function streets(x){const z=Math.max(1,Math.min(19,Math.round(Math.log2(size/256)+(devicePixelRatio>1.5?.4:0)))),q=size/2**z,lx=cx*size-w/2,ly=cy*size-h/2+8;
+   for(let a=Math.floor(lx/q);a*q<lx+w;a++)for(let b=Math.floor(ly/q);b*q<ly+h;b++){if(b<0||b>=2**z)continue;const dx=a*q-lx,dy=b*q-ly,im=tile(z,a,b,!failed);
+    if(im){x.drawImage(im,dx,dy,q+.6,q+.6);continue}
+    /* until it arrives, show the matching part of a wider tile */
+    for(let u=1;u<=6&&z-u>0;u++){const f=2**u,pa=Math.floor(a/f),pb=Math.floor(b/f),big=tile(z-u,pa,pb,false);if(big){const e=256/f;x.drawImage(big,(a-pa*f)*e,(b-pb*f)*e,e,e,dx,dy,q+.6,q+.6);break}}}}
+  function paint(){let x;[x,w,h]=canvas(c);if(!w)return;if(street)streets(x);
+   const top=by==='g'?.4:Math.max(20,Math.ceil(val.reduce((a,v)=>Math.max(a,v||0),0)/20)*20),col=RAMP[by],bins=[[],[],[],[],[]],gaps=[];
+   /* join readings into pieces a few pixels long, each keeping its highest value; a GPS gap is one dashed line */
+   let last=null,hi=0,wasGap=false,line=null;
+   const put=(a,b)=>{if(Math.max(a,last[0])>-9&&Math.min(a,last[0])<w+9&&Math.max(b,last[1])>-9&&Math.min(b,last[1])<h+9)bins[Math.min(4,Math.floor(hi/top*5))].push([last[0],last[1],a,b])};
+   for(let i=0;i<pt.length;i++){const p=pt[i];if(!p){last=null;continue}
+    const a=X(p[0]),b=Y(p[1]),gap=!!pos[i].est,v=val[i]||0;
+    if(!last){last=[a,b];hi=v;wasGap=false}
+    if(gap){if(!wasGap){put(a,b);line=[last];gaps.push(line)}if(line.length<2)line.push([a,b]);else if(pos[i].seg!==pos[i-1].seg)line.push([a,b]);else line[line.length-1]=[a,b];last=[a,b];hi=v;wasGap=true;continue}
+    if(wasGap){line.push([a,b]);last=[a,b];hi=v;wasGap=false;continue}
+    hi=Math.max(hi,v);if(Math.hypot(a-last[0],b-last[1])>=3||i===pt.length-1){put(a,b);last=[a,b];hi=0}}
+   x.lineJoin='round';for(const[cl,lw,ds]of[['#fff',6,[]],['#23241f',2.5,[6,5]]]){x.lineCap='butt';x.setLineDash(ds);x.strokeStyle=cl;x.lineWidth=lw;x.beginPath();for(const l of gaps)l.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()}
+   x.setLineDash([]);x.lineCap='round';
+   const run=(l,cl,lw)=>{x.strokeStyle=cl;x.lineWidth=lw;x.beginPath();for(const q of l){x.moveTo(q[0],q[1]);x.lineTo(q[2],q[3])}x.stroke()};
+   for(const l of bins)run(l,'#23241f',8);bins.forEach((l,i)=>run(l,col[i],5.5));
+   const tag=(t,p)=>{const a=X(p[0]),b=Y(p[1]),R=a>w-110;x.font='bold 13'+FF2;x.textAlign=R?'right':'left';x.textBaseline='middle';x.lineWidth=4;x.strokeStyle='#fff';x.strokeText(t,a+(R?-10:10),b-10);x.fillStyle='#23241f';x.fillText(t,a+(R?-10:10),b-10)};
+   const A=got[0],B=got[got.length-1];tag('Start',A);if(Math.hypot(X(A[0])-X(B[0]),Y(A[1])-Y(B[1]))>30)tag('End',B);
+   if(mk){x.fillStyle='#fff';x.strokeStyle='#23241f';x.lineWidth=4;x.beginPath();x.arc(X(mk[0]),Y(mk[1]),8,0,7);x.fill();x.stroke()}
+   /* key and scale bar */
+   x.fillStyle='rgba(255,255,255,.88)';x.fillRect(0,h-24,w,24);col.forEach((k,i)=>{x.fillStyle=k;x.fillRect(34+i*20,h-17,20,10)});
+   x.font='13'+FF2;x.fillStyle='#23241f';x.textBaseline='middle';x.textAlign='right';x.fillText('0',28,h-11);x.textAlign='left';x.fillText(by==='g'?'0.4 g +':top+' km/h',140,h-11);
+   const mpp=40075017*Math.cos(pos.find(Boolean).la*DEG)/size,sb=niceStep(mpp*28),px=sb/mpp;x.textAlign='right';x.fillText(sb>=1000?sb/1000+' km':sb+' m',w-14-px,h-11);x.fillRect(w-8-px,h-12,px,3);
+   if(street){x.font='11'+FF2;x.textAlign='left';x.textBaseline='top';const t='© OpenStreetMap contributors',tw=x.measureText(t).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(0,0,tw+8,17);x.fillStyle='#23241f';x.fillText(t,4,3)}}
+  /* fingers: one drags (once zoomed in), two pinch, a tap picks a moment, a double tap zooms */
+  const on=new Map(),at=e=>{const q=c.getBoundingClientRect();return[e.clientX-q.left,e.clientY-q.top]};let moved=0,lastTap=0;
+  c.onpointerdown=e=>{moved=on.size?99:0;on.set(e.pointerId,at(e));try{c.setPointerCapture(e.pointerId)}catch(q){}};
+  c.onpointermove=e=>{const o=on.get(e.pointerId);if(!o)return;const n=at(e),far=size>home*1.001;on.set(e.pointerId,n);
+   if(on.size===2){const u=[...on].find(q=>q[0]!==e.pointerId)[1],k=Math.hypot(n[0]-u[0],n[1]-u[1])/Math.max(1,Math.hypot(o[0]-u[0],o[1]-u[1]));
+    if(far){cx-=(n[0]-o[0])/2/size;cy-=(n[1]-o[1])/2/size}zoom(k,(n[0]+u[0])/2,(n[1]+u[1])/2)}
+   else if(on.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(far&&moved>6){cx-=(n[0]-o[0])/size;cy-=(n[1]-o[1])/size;keep();soon()}}};
+  c.onpointerup=e=>{if(!on.delete(e.pointerId)||on.size||moved>8)return;const[a,b]=at(e),now=Date.now();if(now-lastTap<320){lastTap=0;zoom(2,a,b);return}lastTap=now;
+   let best=-1,bd=32;pt.forEach((p,i)=>{if(p){const d=Math.hypot(X(p[0])-a,Y(p[1])-b);if(d<bd){bd=d;best=i}}});if(best>=0)pick(best)};
+  c.onpointercancel=e=>on.delete(e.pointerId);
+  c.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.25:.8,...at(e))};
+  fit();
+  return{fit,
+   zoom(k){/* the buttons zoom around the chosen moment while it is in view */const a=mk&&X(mk[0]),b=mk&&Y(mk[1]),see=mk&&a>0&&a<w&&b>0&&b<h;if(k>1&&see){cx=mk[0];cy=mk[1]}zoom(k,w/2,h/2-8)},
+   set(v,b,q){val=v;by=b;if(q&&!street)failed=false;street=q;soon()},mark(p){mk=p&&[p.lo/360+.5,my(p.la)];soon()}}}
  /* speed above, force below, sharing one time axis */
  function chart(c,rows,g,pos,at){const[x,w,h]=canvas(c),X=i=>8+(w-16)*i/Math.max(1,rows.length-1),sp=pos.map(p=>p?p.v:null),hs=sp.some(v=>v!=null);
   const band=(y0,y1,v,cl,name,unit,min,dp)=>{const mxv=Math.max(min,v.reduce((a,b)=>Math.max(a,b||0),0)),Y=q=>y1-(y1-y0-18)*q/mxv;x.strokeStyle='#e8e2d3';x.lineWidth=1;x.beginPath();x.moveTo(8,y1);x.lineTo(w-8,y1);x.stroke();
@@ -1545,7 +1607,7 @@ const DG=(()=>{
  const words=(lon,lat)=>{const a=lon<-.06?'Braking':lon>.06?'Accelerating':'',b=lat<-.06?'left turn':lat>.06?'right turn':'';return a&&b?a+', '+b:a||(b?b[0].toUpperCase()+b.slice(1):'Steady')};
  let lastTxt=0;
  function tick(once){const now=performance.now();dial($('#dgDial'),s,now);
-  if(once===true||now-lastTxt>140){lastTxt=now;clock();$('#dgV').textContent=speedNow()==null?'–':Math.round(speedNow());$('#dgGps').textContent=gpsMsg;$('#dgG').textContent=Math.hypot(s.lon,s.lat).toFixed(2);$('#dgPk').innerHTML=pkHTML(s.pk);
+  if(once===true||now-lastTxt>140){lastTxt=now;clock();$('#dgV').textContent=speedNow()==null?'–':Math.round(speedNow());$('#dgGps').textContent=gpsText();$('#dgG').textContent=Math.hypot(s.lon,s.lat).toFixed(2);$('#dgPk').innerHTML=pkHTML(s.pk);
    $('#dgWord').textContent=live?words(s.lon,s.lat):'Not started'}
   if(once!==true&&visible)raf=requestAnimationFrame(tick)}
  return{show(){visible=true;cancelAnimationFrame(raf);btns();drawList();tick()},hide(){visible=false;cancelAnimationFrame(raf)}}
