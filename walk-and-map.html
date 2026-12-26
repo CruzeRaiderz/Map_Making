@@ -184,11 +184,13 @@ nav button.rec i{box-shadow:inset 0 0 0 2px var(--bad);filter:none;opacity:1}
 /* ---- clean layout ---- */
 body.mapmode{overflow:hidden}
 body.mapmode main{padding:0;max-width:none}
-#t-map.on{display:flex;flex-direction:column;height:calc(100vh - var(--nav) - env(safe-area-inset-bottom));height:calc(100dvh - var(--nav) - env(safe-area-inset-bottom))}
+#t-mass.on,#t-map.on{display:flex;flex-direction:column;height:calc(100vh - var(--nav) - env(safe-area-inset-bottom));height:calc(100dvh - var(--nav) - env(safe-area-inset-bottom))}
 .maptop{display:flex;gap:8px;align-items:center;padding:10px 12px 8px;background:var(--bg)}
 .maptop .icon{width:46px;height:46px;font-weight:800;font-size:1.05rem;background:var(--card);box-shadow:var(--sh)}
 .mapname{min-height:46px}
-#mapwrap{flex:1;min-height:170px;height:auto;max-height:none;border-radius:0;box-shadow:none}
+#masswrap{position:relative;overflow:hidden;background:#f4f1e8}
+#mcv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#masswrap,#mapwrap{flex:1;min-height:170px;height:auto;max-height:none;border-radius:0;box-shadow:none}
 .fab{bottom:26px}
 .banner{bottom:26px}
 .drawer{position:relative;z-index:5;margin-top:-14px;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(40,30,10,.10);max-height:56%;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 12px;flex:none}
@@ -239,10 +241,12 @@ details>summary .grow{flex:1}
 .wdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .wdots i.on{background:var(--green);width:22px;border-radius:4px}
 .wbig{font-size:3.4rem;text-align:center}
+.rng{width:100%;accent-color:var(--green);height:32px;margin:0}
+.fab button.on{background:var(--acc2);color:var(--acc)}
 @media(min-width:900px){
- #t-map.on{display:grid;grid-template-columns:1fr 420px;grid-template-rows:auto 1fr}
+ #t-map.on,#t-mass.on{display:grid;grid-template-columns:1fr 420px;grid-template-rows:auto 1fr}
  .maptop{grid-column:1/3}
- #mapwrap{grid-row:2;grid-column:1}
+ #mapwrap,#masswrap{grid-row:2;grid-column:1}
  .drawer{grid-row:2;grid-column:2;max-height:none;margin:0;border-radius:0;box-shadow:-6px 0 24px rgba(40,30,10,.08)}
  .fab,.banner{bottom:16px}
 }
@@ -260,6 +264,7 @@ details>summary .grow{flex:1}
 <body>
 <nav id="tabs">
  <button data-t="map" class="on"><i>🗺️</i>Map</button>
+ <button data-t="mass"><i>🏗️</i>Massing</button>
  <button data-t="guide"><i>📖</i>Guide</button>
  <button data-t="me"><i>🧍</i>Me</button>
  <button data-t="drive"><i>🚗</i>Drive</button>
@@ -287,6 +292,25 @@ details>summary .grow{flex:1}
   <div class="banner" id="banner"></div>
  </div>
  <div class="drawer" id="drawer"><div id="panel"></div></div>
+</section>
+
+<!-- ================= MASSING ================= -->
+<section class="tab" id="t-mass">
+ <div class="maptop noprint">
+  <button class="mapname" onclick="mapsSheet()"><span id="massName"></span></button>
+  <button class="icon" onclick="massHelp()" title="About massing" aria-label="About massing">?</button>
+ </div>
+ <div id="masswrap">
+  <canvas id="mcv" aria-label="3D massing view"></canvas>
+  <div class="mtools">
+   <button onclick="MS.zoom(1.3)" title="Zoom in">＋</button>
+   <button onclick="MS.zoom(1/1.3)" title="Zoom out">－</button>
+   <button onclick="MS.top()" title="Look straight down">⊤</button>
+   <button onclick="MS.reset()" title="Reset view">⟲</button>
+  </div>
+  <div class="fab"><button class="pri" onclick="MS.newBlock()">＋ Block</button><button id="mMove" onclick="MS.toggleMove()">✋ Move</button><button id="mPlay" onclick="MS.play()">▶ Sun</button></div>
+ </div>
+ <div class="drawer" id="mdrawer"><div id="mpanel"></div></div>
 </section>
 
 <!-- ================= GUIDE ================= -->
@@ -748,7 +772,7 @@ function compute(map){const P={};for(const p of map.points){try{P[p.id]=solve(p.
 function refs(p){const m=p.m;return p.method==='walk'?[m.from,m.face]:p.method==='origin'?[]:[m.a,m.b]}
 
 /* ---------- tabs ---------- */
-function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));document.body.classList.toggle('mapmode',t==='map');window.scrollTo(0,0);if($('#modal').classList.contains('on'))closeSheet(null);if(t==='map'){sizeCanvas();if(!go.fitted){fit();go.fitted=true}renderPanel()}if(t==='me')renderCal();if(t==='guide')renderHelp();t==='drive'?DG.show():DG.hide()}
+function go(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));document.body.classList.toggle('mapmode',t==='map'||t==='mass');window.scrollTo(0,0);if($('#modal').classList.contains('on'))closeSheet(null);if(t==='map'){sizeCanvas();if(!go.fitted){fit();go.fitted=true}renderPanel()}if(t==='me')renderCal();if(t==='guide')renderHelp();t==='drive'?DG.show():DG.hide();t==='mass'?MS.show():MS.hide()}
 function openTool(id){sheet(document.getElementById('tool-'+id).innerHTML)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 
@@ -853,6 +877,7 @@ function drawMap(g,w,h,v,o){
   g.setLineDash((pr.dash||[]).map(d=>d*k));g.strokeStyle=pr.stroke;g.lineWidth=pr.w*k;g.lineJoin='round';g.stroke();g.setLineDash([]);
   let c;if(f.preset==='boundary'){c={x:pts[0].x,y:pts[0].y+14*k/v.s}}else if(pr.type==='area'){c=pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0})}else{const i=Math.floor((pts.length-1)/2);c={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2}}
   label(g,W(c),f.name,pr.stroke,11*k,'center','italic ',k)}
+ for(const b of (map.blocks||[])){const pts=MS.blockPolySteps(b);g.beginPath();pts.forEach((p,i)=>{const[a,c]=W(p);i?g.lineTo(a,c):g.moveTo(a,c)});g.closePath();g.fillStyle='rgba(150,190,228,.35)';g.fill();g.setLineDash([6*k,4*k]);g.strokeStyle='#3a76b0';g.lineWidth=2*k;g.stroke();g.setLineDash([]);const cx=pts.reduce((a,p)=>a+p.x,0)/4,cy=pts.reduce((a,p)=>a+p.y,0)/4;label(g,W({x:cx,y:cy}),b.name,'#2a5f94',11*k,'center','italic ',k)}
  for(const c of map.checks){const a=P[c.p],b=P[c.type==='dist'?c.q:c.to];if(!a||!b)continue;g.setLineDash([2*k,4*k]);g.strokeStyle='#aaa';g.lineWidth=k;g.beginPath();g.moveTo(...W(a));g.lineTo(...W(b));g.stroke();g.setLineDash([])}
  if(o.sel&&!o.preview){const p=map.points.find(q=>q.id===o.sel);if(p&&P[p.id])construct(g,W,p.method,p.m,P[p.id],P,k)}
  if(o.preview&&o.preview.pos)construct(g,W,o.preview.method,o.preview.m,o.preview.pos,P,k);
@@ -967,7 +992,7 @@ function mapsSheet(){const ids=Object.keys(S.maps);
  sheet(`<h3>Your maps</h3><p class="muted small">Keep separate maps for different places — the house plot, the kitchen garden, a room.</p>
  ${ids.map(id=>{const mp=S.maps[id];return `<div class="mrow${id===S.current?' on':''}"><button class="mpick grow" onclick="switchMap('${id}')"><b>${id===S.current?'✓ ':''}${esc(mp.name)}</b><span class="muted small">${mp.points.length} points · ${mp.features.length} shapes</span></button><button class="icon" onclick="renameMap('${id}')" title="Rename">✎</button><button class="icon" onclick="deleteMap('${id}')" title="Delete">🗑</button></div>`}).join('')}
  <label>Start a new map</label><div class="row"><input type="text" id="newMapName" class="grow" placeholder="e.g. Kitchen garden" style="flex:1"><button class="btn" onclick="createMap()">Create</button></div>`)}
-function switchMap(id){S.current=id;save(1);closeSheet();ui.mode='idle';ui.sel=null;ui.preview=null;ui.draw=null;redraw();fit();renderPanel()}
+function switchMap(id){S.current=id;save(1);closeSheet();if($('#t-mass').classList.contains('on'))setTimeout(()=>MS.show(),0);ui.mode='idle';ui.sel=null;ui.preview=null;ui.draw=null;redraw();fit();renderPanel()}
 function createMap(){const n=$('#newMapName').value.trim()||('Map '+(Object.keys(S.maps).length+1));const id='m'+Date.now();S.maps[id]=newMap(n);switchMap(id);toast('New map “'+n+'” created')}
 async function renameMap(id){closeSheet();const n=await ask({title:'Rename map',input:S.maps[id].name,ok:'Save'});if(n&&n.trim()){S.maps[id].name=n.trim();save();renderPanel()}mapsSheet()}
 async function deleteMap(id){closeSheet();const ok=await ask({title:'Delete “'+esc(S.maps[id].name)+'”?',msg:'All its points, shapes and checks will be gone. Make a backup file first if you might need it.',ok:'Delete',danger:true});
@@ -1187,6 +1212,7 @@ function exportCSV(){const m=M(),Pp=compute(m),k=cal();if(!m.points.length){toas
  rows.push([],['ACCURACY CHECKS'],['Type','From','To','You measured','Unit','Map / gap (steps)','Error (steps)','Error %','Grade']);
  m.checks.forEach(c=>{let r;try{r=evalCheck(checkRec(c),Pp)}catch(e){rows.push([c.type,'could not compute']);return}
   rows.push(c.type==='dist'?['Distance',nameOf(c.p),nameOf(c.q),c.d,DUNITS[c.dunit],r2(r.md),r2(r.err),r2(r.pct),grade(r.pct)[1]]:['Walk back',nameOf(c.p),nameOf(c.to),c.m.dist,DUNITS[c.m.dunit],r2(r.err),r2(r.err),r2(r.pct),grade(r.pct)[1]])});
+ rows.push([],['MASSING'],['Name','Kind','Floors','Floor height (m)','Height (m)','Footprint (m²)','Floor area (m²)','Size','Note']);MS.rows().forEach(r=>rows.push(r));
  const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),fileName('csv'))}
 $('#fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.map||!Array.isArray(d.map.points))throw 0;const id='m'+Date.now();d.map.nid=d.map.nid||999;d.map.features=d.map.features||[];d.map.checks=d.map.checks||[];S.maps[id]=d.map;S.current=id;
   if(d.calib&&await ask({title:'Load body numbers too?',msg:'This backup also has step and fist numbers. Use them instead of the ones on this phone? (Say yes if the same person measured.)',ok:'Yes, load them'}))S.calib=Object.assign(S.calib,d.calib);
@@ -1602,6 +1628,155 @@ const DG=(()=>{
  return{show(){visible=true;cancelAnimationFrame(raf);btns();drawList();tick()},hide(){visible=false;cancelAnimationFrame(raf)}}
 })();
 
+/* ---------- massing (3D) ---------- */
+const MS=(()=>{
+ const c=$('#mcv'),x=c.getContext('2d');let W=0,H=0,dpr=1,az=35,el=38,s=10,ox=0,oy=0,C={x:0,y:0,z:0},fitted=null,sel=null,move=false,open=false,playT=0;
+ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],TREE={'🌳':[8,.38],'🌴':[12,.22],'🌸':[1.5,.4]};
+ const kM=()=>cal().stepM||0.7,pr=()=>S.prefs,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const area=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q.x*r.y-r.x*q.y}return a/2};
+ const ccw=p=>area(p)<0?p.slice().reverse():p;
+ const fh=v=>pr().floorH||3;
+ /* sun position for the chosen month (21st) and solar time */
+ function sun(){const p=pr(),m=p.mMonth||6,h=p.mHour??15,lat=(p.lat??10)*DEG,N=[21,52,80,111,141,172,202,233,264,294,325,355][m-1];
+  const d=23.44*Math.sin(2*Math.PI*(284+N)/365)*DEG,ha=15*(h-12)*DEG,alt=Math.asin(clamp(Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.cos(ha),-1,1));
+  let A=Math.acos(clamp((Math.sin(d)-Math.sin(alt)*Math.sin(lat))/(Math.cos(alt)*Math.cos(lat)),-1,1))/DEG;if(ha>0)A=360-A;
+  return{alt:alt/DEG,az:A,mapAz:A-(+p.northOff||0),up:alt>DEG}}
+ function blockPoly(b){const k=kM(),r=(+b.rot||0)*DEG,cx=b.x*k,cy=b.y*k,hw=b.w/2,hd=b.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([lx,ly])=>({x:cx+lx*Math.cos(r)+ly*Math.sin(r),y:cy-lx*Math.sin(r)+ly*Math.cos(r)}))}
+ function geom(){const m=M(),P=compute(m),k=kM(),solids=[],flats=[],walls=[],trees=[];let plot=null;
+  for(const f of m.features){const pr0=PRESETS[f.preset]||PRESETS.wall,pts=f.pts.map(id=>P[id]).filter(Boolean).map(p=>({x:p.x*k,y:p.y*k}));if(pts.length<2)continue;
+   if(f.preset==='building'&&pts.length>2){const fl=+f.floors||1,h=fl*(+f.floorH||fh());solids.push({id:f.id,kind:'bldg',name:f.name,poly:ccw(pts),floors:fl,fh:+f.floorH||fh(),h,show:f.show3d!==false,ref:f})}
+   else if(f.preset==='wall')walls.push(pts);
+   else{flats.push({poly:pts,pr:pr0});if(f.preset==='boundary'&&!plot&&pts.length>2)plot=pts}}
+  for(const b of (m.blocks||[])){const fl=+b.floors||1,h=fl*(+b.floorH||fh());solids.push({id:b.id,kind:'block',name:b.name,poly:ccw(blockPoly(b)),floors:fl,fh:+b.floorH||fh(),h,show:true,ref:b})}
+  for(const p of m.points){const t=TREE[p.icon],q=P[p.id];if(t&&q){const h=+((pr().treeH||{})[p.icon])||t[0];trees.push({x:q.x*k,y:q.y*k,h,r:h*t[1]})}}
+  return{solids,flats,walls,trees,plot}}
+ /* orthographic camera */
+ let ca,sa,ce,se;const rot=()=>{ca=Math.cos(az*DEG);sa=Math.sin(az*DEG);ce=Math.cos(el*DEG);se=Math.sin(el*DEG)};
+ const pj=(X,Y,Z)=>{const rx=X-C.x,ry=Y-C.y,rz=Z-C.z,u=rx*ca-ry*sa,v=rx*sa+ry*ca;return[W/2+ox+u*s,H/2+oy-(v*se+rz*ce)*s]};
+ const dep=(X,Y,Z)=>X*sa*ce+Y*ca*ce-Z*se;
+ function fit(){const g=geom(),pts=[];g.solids.filter(o=>o.show).forEach(o=>o.poly.forEach(p=>{pts.push([p.x,p.y,0],[p.x,p.y,o.h])}));g.flats.forEach(f=>f.poly.forEach(p=>pts.push([p.x,p.y,0])));g.trees.forEach(t=>pts.push([t.x,t.y,t.h]));
+  rot();if(!pts.length){C={x:0,y:0,z:0};s=Math.min(W,H)/30;ox=oy=0;return}
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z1=0;pts.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z1=Math.max(z1,p[2])});
+  C={x:(x0+x1)/2,y:(y0+y1)/2,z:z1*.3};s=1;ox=oy=0;let a=1e9,b=-1e9,q=1e9,d=-1e9;pts.forEach(p=>{const[u,v]=pj(...p);a=Math.min(a,u);b=Math.max(b,u);q=Math.min(q,v);d=Math.max(d,v)});
+  s=Math.min((W-70)/Math.max(b-a,1),(H-120)/Math.max(d-q,1));ox=-((a+b)/2-W/2)*s;oy=-((q+d)/2-H/2)*s-22;fitted=S.current}
+ function size(){const r=c.getBoundingClientRect();if(!r.width)return;dpr=devicePixelRatio||1;W=r.width;H=r.height;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);if(fitted!==S.current)fit();draw()}
+ const shade=(col,k)=>`rgb(${col.map(v=>Math.round(v*k)).join(',')})`;
+ function draw(){if(!W)return;rot();const g=geom(),su=sun(),shOn=pr().mShadow!==false&&su.up;x.setTransform(dpr,0,0,dpr,0,0);
+  x.fillStyle='#f4f1e8';x.fillRect(0,0,W,H);
+  /* ground grid, 5 m */
+  const all=g.solids.flatMap(o=>o.poly).concat(g.flats.flatMap(f=>f.poly),g.trees);let x0=-10,x1=10,y0=-10,y1=10;if(all.length){x0=Math.min(...all.map(p=>p.x))-8;x1=Math.max(...all.map(p=>p.x))+8;y0=Math.min(...all.map(p=>p.y))-8;y1=Math.max(...all.map(p=>p.y))+8}
+  x.strokeStyle='#e6dfcc';x.lineWidth=1;x.beginPath();for(let X=Math.floor(x0/5)*5;X<=x1;X+=5){x.moveTo(...pj(X,y0,0));x.lineTo(...pj(X,y1,0))}for(let Y=Math.floor(y0/5)*5;Y<=y1;Y+=5){x.moveTo(...pj(x0,Y,0));x.lineTo(...pj(x1,Y,0))}x.stroke();
+  for(const f of g.flats){x.beginPath();f.poly.forEach((p,i)=>{const q=pj(p.x,p.y,0);i?x.lineTo(...q):x.moveTo(...q)});if(f.pr.type==='area'){x.closePath();x.fillStyle=f.pr.fill;x.fill()}x.setLineDash(f.pr.dash||[]);x.strokeStyle=f.pr.stroke;x.lineWidth=f.pr.w;x.stroke();x.setLineDash([])}
+  /* shadows on the ground: drawn solid on a separate layer, then laid over once so overlaps don't darken twice */
+  if(shOn){const sh=document.createElement('canvas');sh.width=c.width;sh.height=c.height;const y=sh.getContext('2d');y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle='#000';
+   const ct=1/Math.tan(su.alt*DEG),dx=-Math.sin(su.mapAz*DEG)*ct,dy=-Math.cos(su.mapAz*DEG)*ct,poly=pts=>{y.beginPath();pts.forEach((q,i)=>i?y.lineTo(...q):y.moveTo(...q));y.closePath();y.fill()};
+   for(const o of g.solids){if(!o.show)continue;const n=o.poly.length;poly(o.poly.map(p=>pj(p.x+dx*o.h,p.y+dy*o.h,0)));for(let i=0;i<n;i++){const p=o.poly[i],q=o.poly[(i+1)%n];poly([pj(p.x,p.y,0),pj(q.x,q.y,0),pj(q.x+dx*o.h,q.y+dy*o.h,0),pj(p.x+dx*o.h,p.y+dy*o.h,0)])}}
+   for(const w of g.walls)for(let i=1;i<w.length;i++){const p=w[i-1],q=w[i],h=1.8;poly([pj(p.x,p.y,0),pj(q.x,q.y,0),pj(q.x+dx*h,q.y+dy*h,0),pj(p.x+dx*h,p.y+dy*h,0)])}
+   for(const t of g.trees){const z=t.h*.75,[a,b]=pj(t.x+dx*z,t.y+dy*z,0);y.beginPath();y.arc(a,b,t.r*s,0,7);y.fill();y.lineWidth=Math.max(2,.3*s);y.strokeStyle='#000';y.beginPath();y.moveTo(...pj(t.x,t.y,0));y.lineTo(a,b);y.stroke()}
+   x.globalAlpha=.26;x.drawImage(sh,0,0,W,H);x.globalAlpha=1}
+  /* solid faces, far to near */
+  const L=shOn?[Math.sin(su.mapAz*DEG)*Math.cos(su.alt*DEG),Math.cos(su.mapAz*DEG)*Math.cos(su.alt*DEG),Math.sin(su.alt*DEG)]:[-.45,.55,.7],ll=Math.hypot(...L),Lu=L.map(v=>v/ll),D=[sa*ce,ca*ce,-se],faces=[];
+  const lit=n=>.58+.42*Math.max(0,n[0]*Lu[0]+n[1]*Lu[1]+n[2]*Lu[2]);
+  for(const o of g.solids){if(!o.show)continue;const col=o.kind==='block'?[150,190,228]:[218,184,146],n=o.poly.length,on=o.id===sel;
+   for(let i=0;i<n;i++){const p=o.poly[i],q=o.poly[(i+1)%n],L2=Math.hypot(q.x-p.x,q.y-p.y)||1,nv=[(q.y-p.y)/L2,-(q.x-p.x)/L2,0];if(nv[0]*D[0]+nv[1]*D[1]>=0)continue;
+    faces.push({d:dep((p.x+q.x)/2,(p.y+q.y)/2,o.h/2),pts:[pj(p.x,p.y,0),pj(q.x,q.y,0),pj(q.x,q.y,o.h),pj(p.x,p.y,o.h)],fill:shade(col,lit(nv)*.9),on})}
+   const cx=o.poly.reduce((a,p)=>a+p.x,0)/n,cy=o.poly.reduce((a,p)=>a+p.y,0)/n;faces.push({d:dep(cx,cy,o.h)-.01,pts:o.poly.map(p=>pj(p.x,p.y,o.h)),fill:shade(col,lit([0,0,1])*1.02),on,label:o.name+' · '+o.floors+' fl',lp:pj(cx,cy,o.h)})}
+  for(const w of g.walls)for(let i=1;i<w.length;i++){const p=w[i-1],q=w[i],L2=Math.hypot(q.x-p.x,q.y-p.y)||1,nv=[(q.y-p.y)/L2,-(q.x-p.x)/L2,0];faces.push({d:dep((p.x+q.x)/2,(p.y+q.y)/2,.9),pts:[pj(p.x,p.y,0),pj(q.x,q.y,0),pj(q.x,q.y,1.8),pj(p.x,p.y,1.8)],fill:shade([170,166,156],lit(nv.map(v=>Math.abs(v))))})}
+  for(const t of g.trees)faces.push({d:dep(t.x,t.y,t.h*.75),tree:t});
+  faces.sort((a,b)=>b.d-a.d);
+  for(const f of faces){if(f.tree){const t=f.tree,b0=pj(t.x,t.y,0),b1=pj(t.x,t.y,t.h*.7),cr=pj(t.x,t.y,t.h*.75);x.strokeStyle='#7a5a3a';x.lineWidth=Math.max(2,.25*s);x.beginPath();x.moveTo(...b0);x.lineTo(...b1);x.stroke();x.beginPath();x.arc(cr[0],cr[1],t.r*s,0,7);x.fillStyle='rgba(95,150,88,.92)';x.fill();x.strokeStyle='rgba(50,90,45,.8)';x.lineWidth=1;x.stroke();continue}
+   x.beginPath();f.pts.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fillStyle=f.fill;x.fill();x.strokeStyle=f.on?'#c8642b':'rgba(60,50,40,.55)';x.lineWidth=f.on?2.5:1;x.lineJoin='round';x.stroke()}
+  for(const f of faces)if(f.label)label(x,f.lp,f.label,'#23241f',11,'center','bold ',1);
+  /* north arrow, turning with the view */
+  const nx=-sa,ny=-ca*se,nl=Math.hypot(nx,ny)||1,ax=30,ay=34;x.save();x.translate(ax,ay);x.rotate(Math.atan2(nx/nl,-ny/nl));x.fillStyle='#23241f';x.beginPath();x.moveTo(0,-13);x.lineTo(6,7);x.lineTo(0,3);x.lineTo(-6,7);x.closePath();x.fill();x.font='bold 11px system-ui,sans-serif';x.textAlign='center';x.fillText('N',0,-16);x.restore();
+  if(!su.up&&pr().mShadow!==false){x.font='13px system-ui,sans-serif';x.textAlign='left';x.fillStyle='#6f6b60';x.fillText('Sun below the horizon',52,38)}
+ }
+ /* numbers */
+ function nums(g){const plotA=g.plot?Math.abs(area(g.plot)):null;let foot=0,floor=0,tall=0;g.solids.filter(o=>o.show).forEach(o=>{const a=Math.abs(area(o.poly));foot+=a;floor+=a*o.floors;tall=Math.max(tall,o.h)});return{plotA,foot,floor,tall,cov:plotA?foot/plotA*100:null,far:plotA?floor/plotA:null}}
+ function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/((dx*dx+dy*dy)||1),0,1);return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+ function inside(p,poly){let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)k=!k}return k}
+ function gap(o,plot){if(!plot)return null;let d=1e9;const pe=(P,Q)=>{for(const p of P)for(let i=0;i<Q.length;i++)d=Math.min(d,segDist(p,Q[i],Q[(i+1)%Q.length]))};pe(o.poly,plot);pe(plot,o.poly);return{d,out:o.poly.some(p=>!inside(p,plot))}}
+ const m2=a=>`${fmt(a,0)} m²`,ft=a=>`${fmt(a*10.7639,0)} sq ft`;
+ function numsHTML(g){const n=nums(g),est=!cal().stepM;
+  return `<div class="kv"><div>Footprint</div><div><b>${m2(n.foot)}</b></div><div>Floor area</div><div><b>${m2(n.floor)}</b> · ${ft(n.floor)}</div>${n.plotA?`<div>Plot</div><div>${m2(n.plotA)} · ${fmt(n.plotA/40.4686,2)} cents</div><div>Coverage</div><div><b>${fmt(n.cov,0)}%</b> of the plot</div><div>FAR</div><div><b>${fmt(n.far,2)}</b> <span class="muted small">(floor area ÷ plot)</span></div>`:''}<div>Tallest</div><div>${fmt(n.tall,1)} m</div></div>
+  ${n.plotA?'':'<p class="muted small">Draw a <b>Plot boundary</b> shape on the Map to see coverage and FAR.</p>'}${est?'<div class="warnbox">Your map is in steps and your step length isn’t set, so sizes use a guess (1 step ≈ 0.7 m). Set it in <b>Me → Your step</b> for a true-scale model.</div>':''}`}
+ /* panel */
+ const timeTxt=h=>{const H=Math.floor(h),mm=Math.round((h-H)*60),ap=H>=12?'pm':'am',h12=((H+11)%12)+1;return `${h12}:${String(mm).padStart(2,'0')} ${ap}`};
+ function sunTxt(){const su=sun();return su.up?`Sun ${fmt(su.alt,0)}° high, in the ${cardinal(su.az)}`:'Sun below the horizon'}
+ function find(id){const g=geom();return g.solids.find(o=>o.id===id)}
+ function selHTML(o,g){const r=o.ref,gp=gap(o,g.plot),a=Math.abs(area(o.poly));
+  const stepper=(key,v)=>`<div class="row" style="gap:6px"><button class="icon" onclick="MS.step('${o.id}','${key}',-1)">−</button><b style="min-width:28px;text-align:center">${v}</b><button class="icon" onclick="MS.step('${o.id}','${key}',1)">＋</button></div>`;
+  const rng=(key,lab,min,max,st,unit)=>`<div class="lrowl"><label>${lab}</label><b id="mso_${key}">${fmt(+r[key]||0,1)} ${unit}</b></div><input type="range" class="rng" min="${min}" max="${max}" step="${st}" value="${+r[key]||0}" oninput="MS.set('${o.id}','${key}',this.value)" onchange="MS.done()">`;
+  return `<div class="card"><div class="formhead"><span class="emo">${o.kind==='block'?'🟦':'🏠'}</span><h3>${esc(o.name)}</h3><button class="icon" onclick="MS.sel(null)" title="Close">✕</button></div>
+  ${o.kind==='block'?`<label>Name</label><input type="text" value="${esc(r.name)}" oninput="MS.name('${o.id}',this.value)">${rng('w','Width',1,40,.5,'m')}${rng('d','Depth',1,40,.5,'m')}${rng('rot','Turn',-90,90,1,'°')}`:`<p class="muted small">Existing building from your map. Change its corners on the Map tab.</p><label class="switch"><input type="checkbox" ${o.show?'checked':''} onchange="MS.show3d('${o.id}',this.checked)"> <span>Show in 3D</span></label>`}
+  <div class="lrowl"><label>Floors</label>${stepper('floors',o.floors)}</div>
+  <div class="lrowl"><label>Height of one floor</label><div class="iu" style="max-width:150px"><input type="number" inputmode="decimal" step="0.1" value="${o.fh}" onchange="MS.set('${o.id}','floorH',this.value);MS.done()"><span style="align-self:center">m</span></div></div>
+  <div class="kv" style="margin-top:12px"><div>Height</div><div><b>${fmt(o.h,1)} m</b></div><div>Footprint</div><div>${m2(a)}</div><div>Floor area</div><div>${m2(a*o.floors)}</div>${gp?`<div>To boundary</div><div><b>${fmt(gp.d,1)} m</b> at the closest point</div>`:''}</div>
+  ${gp&&gp.out?'<div class="warnbox">Part of this goes outside the plot boundary.</div>':''}
+  ${o.kind==='block'?`<p class="muted small">To move it, turn on <b>✋ Move</b> under the view and drag the block.</p><div class="row"><button class="btn sm ghost" onclick="MS.dup('${o.id}')">⧉ Duplicate</button><button class="btn sm ghost" onclick="MS.del('${o.id}')">🗑 Delete</button></div>`:''}</div>`}
+ function render(){const el=$('#mpanel');if(!el)return;$('#massName').textContent=M().name;const g=geom(),n=nums(g),p=pr(),su=sun();
+  $('#mMove').classList.toggle('on',move);$('#mMove').disabled=!(sel&&find(sel)&&find(sel).kind==='block');
+  if(sel&&!find(sel))sel=null;
+  const head=`${su.up?'☀️':'🌙'} ${MON[(p.mMonth||6)-1]} 21 · ${timeTxt(p.mHour??15)}`,sub=g.solids.some(o=>o.show)?`${n.cov!=null?'Coverage '+fmt(n.cov,0)+'% · FAR '+fmt(n.far,2)+' · ':''}Tallest ${fmt(n.tall,1)} m`:'Add a block, or draw a Building shape on the Map';
+  if(!open&&!sel){el.innerHTML=`<button class="grab" onclick="MS.open()" aria-label="Show controls"></button><button class="peek" onclick="MS.open()"><span class="emo">🏗️</span><span class="grow"><small>Massing</small><span class="t">${head}</span><br><span class="c">${sub}</span></span><span class="chev">⌃</span></button>`;return}
+  let h=`<button class="grab" onclick="MS.open()" aria-label="Hide controls"></button>`;
+  if(sel)h+=selHTML(find(sel),g);
+  h+=`<div class="card"><h3>Sun &amp; shadows</h3><div class="presets">${[3,6,9,12].map(m=>`<button type="button" class="${(p.mMonth||6)===m?'on':''}" onclick="MS.sun('mMonth',${m});MS.done(1)">21 ${MON[m-1]}</button>`).join('')}</div>
+  <div class="lrowl"><label>Month</label><b id="msMonth">${MON[(p.mMonth||6)-1]}</b></div><input type="range" class="rng" min="1" max="12" step="1" value="${p.mMonth||6}" oninput="MS.sun('mMonth',this.value)" onchange="MS.done(1)">
+  <div class="lrowl"><label>Time <span class="muted">(solar)</span></label><b id="msHour">${timeTxt(p.mHour??15)}</b></div><input type="range" class="rng" min="6" max="18" step="0.25" value="${p.mHour??15}" oninput="MS.sun('mHour',this.value)" onchange="MS.done(1)">
+  <p class="small" id="msSun">${sunTxt()}</p><label class="switch"><input type="checkbox" ${p.mShadow!==false?'checked':''} onchange="MS.sun('mShadow',this.checked);MS.done(1)"> <span>Show shadows</span></label></div>
+  <div class="card"><h3>Numbers</h3><div id="msNums">${numsHTML(g)}</div></div>
+  <div class="card"><h3>Buildings &amp; blocks</h3>${g.solids.length?g.solids.map(o=>`<button class="lrow" onclick="MS.sel('${o.id}')"><span class="ic">${o.kind==='block'?'🟦':'🏠'}</span><span class="grow"><b>${esc(o.name)}</b><br><span class="muted small">${o.kind==='block'?'Proposed':'Existing'} · ${o.floors} floor${o.floors>1?'s':''} · ${fmt(o.h,1)} m${o.show?'':' · hidden'}</span></span><span class="chev">›</span></button>`).join(''):'<div class="empty">Nothing yet. Tap <b>＋ Block</b>, or draw a <b>Building</b> shape on the Map.</div>'}</div>
+  <details class="flat"><summary>Settings — location, north, defaults</summary><div class="in">
+   <label>Latitude <span class="muted">(degrees north)</span></label><div class="row"><input type="number" inputmode="decimal" step="0.1" value="${p.lat??10}" style="flex:1" onchange="MS.sun('lat',this.value);MS.done(1)"><button class="btn sm ghost" onclick="MS.locate()">📍 Use my location</button></div>
+   <label>Map north is this many degrees east of true north</label><input type="number" inputmode="decimal" step="1" value="${p.northOff||0}" onchange="MS.sun('northOff',this.value);MS.done(1)">
+   <p class="muted small">Leave at 0 if you found north with the shadow stick or compass. Shadows need true north to be right.</p>
+   <label>Usual floor height (m)</label><input type="number" inputmode="decimal" step="0.1" value="${p.floorH||3}" onchange="MS.sun('floorH',this.value);MS.done(1)">
+   <label>Tree heights (m) <span class="muted">— 🌳 tree · 🌴 palm</span></label><div class="grid2"><input type="number" inputmode="decimal" value="${(p.treeH||{})['🌳']||8}" onchange="MS.tree('🌳',this.value)"><input type="number" inputmode="decimal" value="${(p.treeH||{})['🌴']||12}" onchange="MS.tree('🌴',this.value)"></div>
+  </div></details>`;
+  el.innerHTML=h}
+ /* pointer: one finger turns the view (or moves a block in Move mode), two fingers zoom, a tap selects */
+ const ptrs=new Map();let gs=null;
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptrs.size===1)gs={t:1,x:e.offsetX,y:e.offsetY,lx:e.offsetX,ly:e.offsetY,az,el,mv:0};else if(ptrs.size===2){const[a,b]=[...ptrs.values()];gs={t:2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,s}}});
+ c.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!gs)return;ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
+  if(gs.t===1){const dx=e.offsetX-gs.lx,dy=e.offsetY-gs.ly;gs.mv+=Math.hypot(dx,dy);gs.lx=e.offsetX;gs.ly=e.offsetY;const o=sel&&find(sel);
+   if(move&&o&&o.kind==='block'){const du=dx/s,dv=-dy/(s*Math.max(se,.25)),X=du*ca+dv*sa,Y=-du*sa+dv*ca,k=kM();o.ref.x+=X/k;o.ref.y+=Y/k;draw()}
+   else if(gs.mv>4){az=gs.az-(e.offsetX-gs.x)*.4;el=clamp(gs.el+(e.offsetY-gs.y)*.3,12,90);draw()}}
+  else if(gs.t===2&&ptrs.size===2){const[a,b]=[...ptrs.values()];s=clamp(gs.s*Math.hypot(a[0]-b[0],a[1]-b[1])/gs.d,.2,400);draw()}});
+ function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(gs&&gs.t===1&&!ptrs.size){if(gs.mv<6)tap(e.offsetX,e.offsetY);else if(move&&sel){save();render()}}if(!ptrs.size)gs=null}
+ c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+ c.addEventListener('wheel',e=>{e.preventDefault();s=clamp(s*(e.deltaY<0?1.15:1/1.15),.2,400);draw()},{passive:false});
+ function tap(px,py){const g=geom();let hit=null,hd=1e9;rot();
+  for(const o of g.solids){if(!o.show)continue;for(const z of[0,o.h]){const poly=o.poly.map(p=>{const[a,b]=pj(p.x,p.y,z);return{x:a,y:b}});if(inside({x:px,y:py},poly)){const cx=o.poly.reduce((a,p)=>a+p.x,0)/o.poly.length,cy=o.poly.reduce((a,p)=>a+p.y,0)/o.poly.length,d=dep(cx,cy,o.h);if(d<hd){hd=d;hit=o}}}}
+  sel=hit?hit.id:null;if(!hit)move=false;draw();render();$('#mdrawer').scrollTop=0}
+ return{
+  show(){render();requestAnimationFrame(size)},hide(){clearInterval(playT);playT=0;const b=$('#mPlay');if(b)b.textContent='▶ Sun'},size,
+  zoom(k){s=clamp(s*k,.2,400);draw()},reset(){az=35;el=38;fit();draw()},top(){az=0;el=90;fit();draw()},
+  open(){if(sel){sel=null;move=false;open=false;draw()}else open=!open;render();$('#mdrawer').scrollTop=0},
+  sel(id){sel=id;if(!id)move=false;open=true;draw();render();$('#mdrawer').scrollTop=0},
+  newBlock(){const m=M();m.blocks=m.blocks||[];const g=geom(),k=kM();let cx=C.x,cy=C.y;if(g.plot){cx=g.plot.reduce((a,p)=>a+p.x,0)/g.plot.length;cy=g.plot.reduce((a,p)=>a+p.y,0)/g.plot.length}
+   const id='b'+(m.nid++);m.blocks.push({id,name:'Block '+(m.blocks.length+1),x:cx/k,y:cy/k,w:8,d:6,rot:0,floors:2,floorH:pr().floorH||3});save();sel=id;open=true;move=true;draw();render();$('#mdrawer').scrollTop=0;toast('Block added — drag it to place it, and set its size below')},
+  toggleMove(){move=!move;render()},
+  set(id,key,v){const o=find(id);if(!o)return;o.ref[key]=+v;draw();const e=$('#mso_'+key);if(e)e.textContent=fmt(+v,1)+' '+(key==='rot'?'°':'m');const n=$('#msNums');if(n)n.innerHTML=numsHTML(geom())},
+  done(noEdit){save(noEdit);render()},
+  name(id,v){const o=find(id);if(o){o.ref.name=v;save();draw()}},
+  step(id,key,d){const o=find(id);if(!o)return;o.ref.floors=Math.max(1,Math.min(60,o.floors+d));save();draw();render()},
+  show3d(id,v){const o=find(id);if(o){o.ref.show3d=v;save();draw();render()}},
+  dup(id){const o=find(id);if(!o)return;const m=M(),b={...o.ref,id:'b'+(m.nid++),name:o.ref.name+' copy',x:o.ref.x+2/kM()*4,y:o.ref.y};m.blocks.push(b);sel=b.id;save();draw();render()},
+  async del(id){if(!await ask({title:'Delete this block?',ok:'Delete',danger:true}))return;const m=M();m.blocks=(m.blocks||[]).filter(b=>b.id!==id);sel=null;move=false;save();draw();render()},
+  sun(key,v){const p=pr();p[key]=typeof v==='boolean'?v:+v;draw();const mo=$('#msMonth'),hr=$('#msHour'),st=$('#msSun');if(mo)mo.textContent=MON[(p.mMonth||6)-1];if(hr)hr.textContent=timeTxt(p.mHour??15);if(st)st.textContent=sunTxt()},
+  tree(ic,v){const p=pr();p.treeH=p.treeH||{};p.treeH[ic]=+v;save(1);draw()},
+  locate(){if(!navigator.geolocation){toast('No location on this device');return}navigator.geolocation.getCurrentPosition(q=>{pr().lat=+q.coords.latitude.toFixed(1);save(1);draw();render();toast('Latitude set to '+pr().lat+'°')},()=>toast('Location not allowed — type your latitude instead'),{timeout:15000,maximumAge:600000})},
+  play(){const b=$('#mPlay');if(playT){clearInterval(playT);playT=0;b.textContent='▶ Sun';save(1);render();return}b.textContent='⏸ Sun';const p=pr();if((p.mHour??15)>=18)p.mHour=6;
+   playT=setInterval(()=>{p.mHour=Math.min(18,(p.mHour??6)+.25);draw();const hr=$('#msHour'),st=$('#msSun');if(hr)hr.textContent=timeTxt(p.mHour);if(st)st.textContent=sunTxt();if(p.mHour>=18){clearInterval(playT);playT=0;b.textContent='▶ Sun';save(1);render()}},120)},
+  blockPolySteps(b){const k=kM();return blockPoly(b).map(p=>({x:p.x/k,y:p.y/k}))},
+  rows(){const g=geom();return g.solids.map(o=>{const a=Math.abs(area(o.poly));return[o.name,o.kind==='block'?'Proposed block':'Existing building',o.floors,fmt(o.fh,2),fmt(o.h,2),fmt(a,2),fmt(a*o.floors,2),o.kind==='block'?fmt(o.ref.w,2)+' × '+fmt(o.ref.d,2)+' m, turned '+fmt(+o.ref.rot||0,0)+'°':'',o.show?'':'hidden']})},
+  refit(){fitted=null}
+ }})();
+function massHelp(){sheet(`<h3>Massing</h3><p class="small">Massing is the overall 3D bulk of buildings — how big, how tall and where — before any detail. Here you can try ideas on your measured plot.</p>
+ <ul class="small" style="padding-left:20px"><li><b>Turn the view:</b> drag with one finger. <b>Zoom:</b> pinch, or ＋ / －. <b>⊤</b> looks straight down, <b>⟲</b> resets.</li><li><b>＋ Block</b> adds a proposed building. Tap a block to set its size, turn and floors; turn on <b>✋ Move</b> and drag to place it.</li><li><b>Existing buildings</b> are the Building shapes you drew on the Map. Tap one to set its floors.</li><li><b>▶ Sun</b> plays a day of shadows. Shadows use solar time (noon = sun highest) and fall on the ground only.</li><li><b>Coverage</b> is the share of the plot under buildings. <b>FAR</b> is total floor area divided by plot area.</li></ul>
+ <div class="actions"><button class="btn" onclick="closeSheet(null)">Got it</button></div>`)}
+
 /* ---------- welcome ---------- */
 let welI=0;
 function welSlides(){return[
@@ -1613,6 +1788,7 @@ function drawWelcome(){const W=welSlides(),w=W[welI],last=welI===W.length-1;
  $('#welcome').innerHTML=`<div class="wcard"><h2>${w.h}</h2>${w.b}<div class="wdots">${W.map((_,i)=>`<i class="${i===welI?'on':''}"></i>`).join('')}</div>${last?`<button class="btn" onclick="endWelcome('map')">Start mapping</button><button class="btn ghost" onclick="endWelcome('demo')">See an example map first</button>`:`<button class="btn" onclick="welI++;drawWelcome()">Next</button><button class="linkbtn" style="align-self:center" onclick="endWelcome('map')">Skip</button>`}</div>`}
 function endWelcome(x){$('#welcome').hidden=true;S.prefs.welcomed=true;save(1);if(x==='demo')loadDemo();else go('map')}
 $('#pref_dunit').onchange=e=>{S.prefs.dunit=e.target.value;save(1)};$('#pref_aunit').onchange=e=>{S.prefs.aunit=e.target.value;save(1)};$('#pref_wiz').onchange=e=>{S.prefs.wizard=e.target.checked;save(1)};
+if(window.ResizeObserver)new ResizeObserver(()=>{if($('#t-mass').classList.contains('on'))MS.size()}).observe($('#masswrap'));
 let lastW=0;if(window.ResizeObserver)new ResizeObserver(()=>{if(!$('#t-map').classList.contains('on'))return;sizeCanvas();const w=cv.clientWidth;if(ui.refit||Math.abs(w-lastW)>120){ui.refit=false;fit()}lastW=w}).observe($('#mapwrap'));
 /* ---------- init ---------- */
 renderCal();go('map');if(!S.prefs.welcomed)showWelcome();
